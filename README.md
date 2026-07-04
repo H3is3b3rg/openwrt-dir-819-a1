@@ -9,6 +9,18 @@ Work-in-progress port of OpenWrt to the **D-Link DIR-819 A1** (MediaTek MT7620A 
 > ([docs/verification.md](docs/verification.md)). Remaining: the on-hardware TFTP
 > flash + confirming the three DTS `TODO`s.
 
+## Prebuilt images
+
+Built on OpenWrt 25.12.5, tracked under the OpenWrt output layout
+`bin/targets/ramips/mt7620/`:
+
+- `openwrt-ramips-mt7620-dlink_dir-819-a1-initramfs-kernel.bin` — TFTP-boot first
+- `openwrt-ramips-mt7620-dlink_dir-819-a1-squashfs-sysupgrade.bin` — then `sysupgrade`
+- `…-dlink_dir-819-a1.manifest` (package list) · `sha256sums`
+
+Verify with `sha256sum -c bin/targets/ramips/mt7620/sha256sums`. Rebuild: see
+[BUILD.md](BUILD.md).
+
 ## Hardware
 
 | | |
