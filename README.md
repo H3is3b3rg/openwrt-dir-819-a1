@@ -47,11 +47,20 @@ flashed via U-Boot TFTP**, not the web page.
 ## Repo layout
 
 ```
-dts/mt7620a_dlink_dir-819-a1.dts   # the device tree (GPL-verified partitions)
+dts/mt7620a_dlink_dir-819-a1.dts   # device tree (GPL-verified partitions + GPIOs)
+image/mt7620-dir-819-a1.mk         # OpenWrt image recipe (verified -g/-m/-p flags)
 tools/decrypt-shrs.sh              # SHRS firmware decryptor
 tools/fwscan.py                    # dependency-free firmware structure scanner
-reference/ralink-flash.{h,c}       # D-Link GPL source — flash-map ground truth
-docs/flash-layout.md               # layout evidence + anlix DTS debunk
+docs/findings.md                   # investigation log
+docs/flash-layout.md               # partition table + evidence
+docs/decryption.md                 # SHRS decryption
+docs/image-recipe.md               # recipe + tbs_dlink tool + build/flash
+docs/verification.md               # source cross-verification (claim-by-claim)
+reference/gpl/                     # D-Link GPL: ralink-flash.{h,c}, product.c, LEDs/btn, BoardConfig
+reference/gpl/../eeprom/           # real MT7620/MT7610 EEPROM calibration blobs
+reference/anlix/                   # tbs_dlink.{c,h} header tool + mt7620.mk (recipe ref)
+reference/anlix-DIR-819-A1.dts.wrong   # third-party DTS kept as counter-evidence
+evidence/                          # raw binwalk / header / kernel-string / entropy dumps
 ```
 
 The encrypted vendor image (`DIR-819 A1.bin`) is git-ignored (D-Link copyright —
@@ -60,12 +69,16 @@ small GPL calibration blobs under `reference/eeprom/` are intentionally tracked.
 
 ## Remaining work
 
-1. **Image recipe** — `target/linux/ramips/image/mt7620.mk` entry with the 90-byte
-   D-Link header (magic `313c334a`) so U-Boot accepts the image.
+1. **Add the `tbs_dlink` host tool** to an OpenWrt tree (`reference/anlix/tbs_dlink.{c,h}`
+   → `tools/firmware-utils/`), drop in the DTS and the `image/` recipe.
 2. **Build** in an OpenWrt tree.
 3. **Flash** via U-Boot TFTP over Ethernet (see safety note below).
-4. Confirm two DTS `TODO`s on hardware (`cat /proc/mtd` + factory hexdump): the
-   MT7610E EEPROM sub-offset and the MAC offset. Both have safe standard defaults.
+4. Confirm three DTS `TODO`s on hardware (`cat /proc/mtd` + factory hexdump): the
+   MT7620/MT7610E EEPROM sub-offsets and the MAC offset. All have safe defaults.
+
+The device tree, decryption, flash layout, and recipe flags are complete and
+cross-verified (see [`docs/verification.md`](docs/verification.md)); what remains
+is a build + hardware flash.
 
 ## Safety / recovery
 

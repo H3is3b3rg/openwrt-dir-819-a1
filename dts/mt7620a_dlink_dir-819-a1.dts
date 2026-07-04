@@ -11,7 +11,7 @@
  *
  * DO NOT trust anlix-io/openwrt DIR-819-A1.dts partition table — its
  * factory@0x7e0000 is WRONG (that region is a language pack). GPIO/LED/button
- * and ethernet values below are borrowed from it (lower-risk) and marked.
+ * values are cross-verified against D-Link GPL product.c (docs/verification.md).
  *
  * TODO (confirm on hardware via `cat /proc/mtd` + a factory hexdump; both have
  * safe standard-Ralink defaults, so the board should still come up if skipped):
@@ -48,13 +48,13 @@
 
 		reset {
 			label = "reset";
-			gpios = <&gpio0 12 GPIO_ACTIVE_LOW>;	/* from anlix dts */
+			gpios = <&gpio0 12 GPIO_ACTIVE_LOW>;	/* GPL product.c: btn_reset=GPIO12 */
 			linux,code = <KEY_RESTART>;
 		};
 
 		wps {
 			label = "wps";
-			gpios = <&gpio0 2 GPIO_ACTIVE_LOW>;	/* from anlix dts */
+			gpios = <&gpio0 2 GPIO_ACTIVE_LOW>;	/* GPL product.c: btn_wps=GPIO02 */
 			linux,code = <KEY_WPS_BUTTON>;
 		};
 	};
@@ -64,18 +64,18 @@
 
 		wan {
 			label = "green:wan";
-			gpios = <&gpio2 0 GPIO_ACTIVE_LOW>;	/* from anlix dts */
+			gpios = <&gpio2 0 GPIO_ACTIVE_LOW>;	/* GPL product.c: led_internet=GPIO40 */
 		};
 
 		wlan {
 			label = "green:wlan";
-			gpios = <&gpio3 0 GPIO_ACTIVE_LOW>;	/* from anlix dts */
+			gpios = <&gpio3 0 GPIO_ACTIVE_LOW>;	/* GPL product.c: led_wlan=GPIO72 */
 			linux,default-trigger = "phy0tpt";
 		};
 
 		led_wps: wps {
 			label = "green:wps";
-			gpios = <&gpio1 15 GPIO_ACTIVE_LOW>;	/* from anlix dts */
+			gpios = <&gpio1 15 GPIO_ACTIVE_LOW>;	/* GPL product.c: led_wps=GPIO39 */
 		};
 	};
 };

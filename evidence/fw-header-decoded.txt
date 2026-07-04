@@ -1,0 +1,15 @@
+# decrypted firmware header mapped via anlix tbs_dlink.h update_hdr_t struct
+image_checksum(CRC) 0x4a333c31
+kernel_offset    0x00000090
+rootfs_offset    0x001e0090
+kernel_size      0x001e0000
+rootfs_size      0x00483000
+image_len        0x00663000
+img_type         'imgs'
+board_id         '0123456789'
+product          'DIR-819'
+version          'R2'
+model_name       'DIR819'
+region           'CA'
+swversion        '1.0.6.2'
+# -> recipe flags verified: -g CA  -m DIR819  -p DIR-819
