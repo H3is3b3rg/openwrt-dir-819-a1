@@ -2,9 +2,12 @@
 
 Work-in-progress port of OpenWrt to the **D-Link DIR-819 A1** (MediaTek MT7620A + MT7610E, 8 MiB flash / 64 MiB RAM).
 
-> Status: **desk work complete, not yet build-tested or flashed.** The device tree,
-> flash layout, and stock-firmware decryption are done and cross-verified against
-> D-Link's own GPL source. Remaining: image recipe, build, and TFTP flash.
+> Status: **builds successfully on OpenWrt 25.12.5; not yet flashed on hardware.**
+> The DTS compiles, the image fits the 8 MiB flash, and `sysupgrade.bin` +
+> `initramfs-kernel.bin` are produced (see [BUILD.md](BUILD.md)). Flash layout,
+> GPIOs, and decryption are cross-verified against D-Link's own GPL source
+> ([docs/verification.md](docs/verification.md)). Remaining: the on-hardware TFTP
+> flash + confirming the three DTS `TODO`s.
 
 ## Hardware
 

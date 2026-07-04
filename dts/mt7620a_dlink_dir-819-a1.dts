@@ -1,23 +1,16 @@
 // SPDX-License-Identifier: GPL-2.0-or-later OR MIT
 /*
- * D-Link DIR-819 rev A1  —  OpenWrt device tree (DRAFT)
+ * D-Link DIR-819 rev A1  —  OpenWrt device tree (targets OpenWrt 25.12).
  *
- * Partition layout VERIFIED against D-Link's own GPL source:
- *   Dir819gpl_code / DIR819_v1.06 / .../drivers/mtd/maps/ralink-flash.{h,c}
- *   yields Bootloader 0x00000/0x30000, Config 0x30000/0x10000,
- *      Factory 0x40000/0x10000, Kernel 0x50000..., RootFS after.
- *   Cross-checked: stock kernel reads Wi-Fi cal from /dev/mtd0; kernel image
- *   header read at BOOT+CONFIG+FACTORY = 0x50000.
+ * Partitions VERIFIED against D-Link GPL ralink-flash.{h,c}; GPIO/LED/button
+ * values VERIFIED against D-Link GPL product/DIR-819/product.c. See
+ * docs/verification.md. Radio EEPROM + MAC wired via nvmem (25.12 convention,
+ * mirroring mt7620a_tplink_8m.dtsi).
  *
- * DO NOT trust anlix-io/openwrt DIR-819-A1.dts partition table — its
- * factory@0x7e0000 is WRONG (that region is a language pack). GPIO/LED/button
- * values are cross-verified against D-Link GPL product.c (docs/verification.md).
- *
- * TODO (confirm on hardware via `cat /proc/mtd` + a factory hexdump; both have
- * safe standard-Ralink defaults, so the board should still come up if skipped):
- *   [1] MT7610E (5 GHz) EEPROM sub-offset: assumed &factory 0x8000 (std split).
- *   [2] MAC address offset in factory: assumed 0x4 (std Ralink); D-Link
- *       sometimes uses 0x28 — verify against the label MAC.
+ * TODO (hardware-confirm; safe Ralink defaults assumed):
+ *   [1] 5 GHz EEPROM sub-offset (assumed factory 0x8000).
+ *   [2] MAC offset in factory (assumed 0x4; D-Link sometimes 0x28).
+ *   [3] ethernet portmap order (assumed "llllw").
  */
 
 /dts-v1/;
@@ -26,16 +19,17 @@
 
 #include <dt-bindings/gpio/gpio.h>
 #include <dt-bindings/input/input.h>
+#include <dt-bindings/leds/common.h>
 
 / {
 	compatible = "dlink,dir-819-a1", "ralink,mt7620a-soc";
 	model = "D-Link DIR-819 A1";
 
 	aliases {
-		led-boot = &led_wps;
-		led-failsafe = &led_wps;
-		led-running = &led_wps;
-		led-upgrade = &led_wps;
+		led-boot = &led_status;
+		led-failsafe = &led_status;
+		led-running = &led_status;
+		led-upgrade = &led_status;
 		label-mac-device = &ethernet;
 	};
 
@@ -62,22 +56,40 @@
 	leds {
 		compatible = "gpio-leds";
 
-		wan {
-			label = "green:wan";
-			gpios = <&gpio2 0 GPIO_ACTIVE_LOW>;	/* GPL product.c: led_internet=GPIO40 */
+		led_status: led-0 {
+			/* GPL product.c: led_internet=GPIO40 (gpio2.0) — doubles as status */
+			function = LED_FUNCTION_WAN;
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpio2 0 GPIO_ACTIVE_LOW>;
 		};
 
-		wlan {
-			label = "green:wlan";
-			gpios = <&gpio3 0 GPIO_ACTIVE_LOW>;	/* GPL product.c: led_wlan=GPIO72 */
-			linux,default-trigger = "phy0tpt";
+		led-1 {
+			/* GPL product.c: led_wlan=GPIO72 (gpio3.0) */
+			function = LED_FUNCTION_WLAN_2GHZ;
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpio3 0 GPIO_ACTIVE_LOW>;
+			linux,default-trigger = "phy1tpt";
 		};
 
-		led_wps: wps {
-			label = "green:wps";
-			gpios = <&gpio1 15 GPIO_ACTIVE_LOW>;	/* GPL product.c: led_wps=GPIO39 */
+		led-2 {
+			/* GPL product.c: led_wps=GPIO39 (gpio1.15) */
+			function = LED_FUNCTION_WPS;
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpio1 15 GPIO_ACTIVE_LOW>;
 		};
 	};
+};
+
+&gpio1 {
+	status = "okay";
+};
+
+&gpio2 {
+	status = "okay";
+};
+
+&gpio3 {
+	status = "okay";
 };
 
 &spi0 {
@@ -105,16 +117,36 @@
 				read-only;
 			};
 
-			factory: partition@40000 {
+			partition@40000 {
 				label = "factory";
 				reg = <0x40000 0x10000>;
 				read-only;
+
+				nvmem-layout {
+					compatible = "fixed-layout";
+					#address-cells = <1>;
+					#size-cells = <1>;
+
+					eeprom_factory_0: eeprom@0 {
+						reg = <0x0 0x200>;
+					};
+
+					eeprom_factory_8000: eeprom@8000 {
+						reg = <0x8000 0x200>;
+					};
+
+					macaddr_factory_4: macaddr@4 {
+						compatible = "mac-base";
+						reg = <0x4 0x6>;
+						#nvmem-cell-cells = <1>;
+					};
+				};
 			};
 
 			partition@50000 {
-				label = "firmware";
-				reg = <0x50000 0x7b0000>;	/* kernel+rootfs, auto-split */
 				compatible = "denx,uimage";
+				label = "firmware";
+				reg = <0x50000 0x7b0000>;
 			};
 		};
 	};
@@ -122,25 +154,25 @@
 
 &state_default {
 	gpio {
-		/* free the pins used as GPIO for LEDs/buttons/ephy */
-		groups = "i2c", "uartf", "wled", "ephy", "spi refclk";
+		groups = "i2c", "uartf", "wled", "ephy", "spi refclk", "wdt";
 		function = "gpio";
 	};
 };
 
 &ethernet {
-	pinctrl-names = "default";
-	mtd-mac-address = <&factory 0x4>;		/* TODO[2]: verify offset (0x4 vs 0x28) */
-	mediatek,portmap = "llllw";			/* 4x LAN + 1x WAN */
+	nvmem-cells = <&macaddr_factory_4 0>;
+	nvmem-cell-names = "mac-address";
+	mediatek,portmap = "llllw";		/* TODO[3]: 4x LAN + 1x WAN order */
 };
 
 &gsw {
 	mediatek,port4 = "ephy";
 };
 
-/* 2.4 GHz — MT7620A built-in wmac */
+/* 2.4 GHz — MT7620A built-in */
 &wmac {
-	ralink,mtd-eeprom = <&factory 0x0>;
+	nvmem-cells = <&eeprom_factory_0>, <&macaddr_factory_4 0>;
+	nvmem-cell-names = "eeprom", "mac-address";
 };
 
 /* 5 GHz — MT7610E on PCIe */
@@ -150,7 +182,10 @@
 
 &pcie0 {
 	wifi@0,0 {
+		compatible = "mediatek,mt76";
 		reg = <0x0000 0 0 0 0>;
-		ralink,mtd-eeprom = <&factory 0x8000>;	/* TODO[1]: verify 5GHz sub-offset */
+		ieee80211-freq-limit = <5000000 6000000>;
+		nvmem-cells = <&eeprom_factory_8000>, <&macaddr_factory_4 1>;
+		nvmem-cell-names = "eeprom", "mac-address";
 	};
 };

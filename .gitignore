@@ -11,6 +11,11 @@
 # Assistant / tool state
 .omc/
 
+# Built OpenWrt image artifacts (rebuildable via BUILD.md)
+*-squashfs-sysupgrade.bin
+*-initramfs-kernel.bin
+*-squashfs-factory.bin
+
 # macOS
 .DS_Store
 
