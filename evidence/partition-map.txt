@@ -1,0 +1,14 @@
+# Partition map derived from D-Link GPL drivers/mtd/maps/ralink-flash.{h,c}
+# (8 MiB SPI-NOR, single-image, non-32M branch)
+
+Bootloader  0x000000  0x30000  (192 KiB)  read-only
+Config      0x030000  0x10000  (64 KiB)
+Factory     0x040000  0x10000  (64 KiB)   radio EEPROM: MT7620@0x0, MT7610E@0x8000
+Kernel      0x050000  <var>              kernel image header read at BOOT+CONFIG+FACTORY=0x50000
+RootFS      <append>  <var>
+
+Cross-checks:
+ - ralink-flash.h: MTD_BOOT_PART_SIZE=0x30000, MTD_CONFIG_PART_SIZE=0x10000, MTD_FACTORY_PART_SIZE=0x10000
+ - ralink-flash.c: rt2880_partitions[] order Bootloader/Config/Factory/Kernel/RootFS
+ - stock wifi driver reads calibration from /dev/mtd0 (see kernel-mtd-eeprom-strings.txt)
+ - CONTRADICTS anlix DTS factory@0x7e0000 (that offset is the 'deflang' language pack)

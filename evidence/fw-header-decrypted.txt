@@ -1,0 +1,10 @@
+# decrypted DIR-819 A1 firmware image header (little-endian u32 fields)
+magic         : 313c334a  (313c334a)
+@0x04 kern_off: 0x00000090
+@0x08 root_off: 0x001e0090
+@0x0c kern_sz : 0x001e0000  (1920 KiB)
+@0x10 root_sz : 0x00483000  (4620 KiB)
+@0x14 total   : 0x00663000
+tag  @0x18    : b'imgs\x00\x00\x00\x00'
+board@0x30    : b'DIR-819\x00'
+rev  @0x50    : b'R2\x00\x00'

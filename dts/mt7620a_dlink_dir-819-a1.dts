@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: GPL-2.0-or-later OR MIT
+/*
+ * D-Link DIR-819 rev A1  —  OpenWrt device tree (DRAFT)
+ *
+ * Partition layout VERIFIED against D-Link's own GPL source:
+ *   Dir819gpl_code / DIR819_v1.06 / .../drivers/mtd/maps/ralink-flash.{h,c}
+ *   yields Bootloader 0x00000/0x30000, Config 0x30000/0x10000,
+ *      Factory 0x40000/0x10000, Kernel 0x50000..., RootFS after.
+ *   Cross-checked: stock kernel reads Wi-Fi cal from /dev/mtd0; kernel image
+ *   header read at BOOT+CONFIG+FACTORY = 0x50000.
+ *
+ * DO NOT trust anlix-io/openwrt DIR-819-A1.dts partition table — its
+ * factory@0x7e0000 is WRONG (that region is a language pack). GPIO/LED/button
+ * and ethernet values below are borrowed from it (lower-risk) and marked.
+ *
+ * TODO (confirm on hardware via `cat /proc/mtd` + a factory hexdump; both have
+ * safe standard-Ralink defaults, so the board should still come up if skipped):
+ *   [1] MT7610E (5 GHz) EEPROM sub-offset: assumed &factory 0x8000 (std split).
+ *   [2] MAC address offset in factory: assumed 0x4 (std Ralink); D-Link
+ *       sometimes uses 0x28 — verify against the label MAC.
+ */
+
+/dts-v1/;
+
+#include "mt7620a.dtsi"
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+
+/ {
+	compatible = "dlink,dir-819-a1", "ralink,mt7620a-soc";
+	model = "D-Link DIR-819 A1";
+
+	aliases {
+		led-boot = &led_wps;
+		led-failsafe = &led_wps;
+		led-running = &led_wps;
+		led-upgrade = &led_wps;
+		label-mac-device = &ethernet;
+	};
+
+	chosen {
+		bootargs = "console=ttyS0,115200";
+	};
+
+	keys {
+		compatible = "gpio-keys";
+
+		reset {
+			label = "reset";
+			gpios = <&gpio0 12 GPIO_ACTIVE_LOW>;	/* from anlix dts */
+			linux,code = <KEY_RESTART>;
+		};
+
+		wps {
+			label = "wps";
+			gpios = <&gpio0 2 GPIO_ACTIVE_LOW>;	/* from anlix dts */
+			linux,code = <KEY_WPS_BUTTON>;
+		};
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		wan {
+			label = "green:wan";
+			gpios = <&gpio2 0 GPIO_ACTIVE_LOW>;	/* from anlix dts */
+		};
+
+		wlan {
+			label = "green:wlan";
+			gpios = <&gpio3 0 GPIO_ACTIVE_LOW>;	/* from anlix dts */
+			linux,default-trigger = "phy0tpt";
+		};
+
+		led_wps: wps {
+			label = "green:wps";
+			gpios = <&gpio1 15 GPIO_ACTIVE_LOW>;	/* from anlix dts */
+		};
+	};
+};
+
+&spi0 {
+	status = "okay";
+
+	flash@0 {
+		compatible = "jedec,spi-nor";		/* Macronix MX25L6405D, 8 MiB */
+		reg = <0>;
+		spi-max-frequency = <10000000>;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "u-boot";
+				reg = <0x0 0x30000>;
+				read-only;
+			};
+
+			partition@30000 {
+				label = "config";
+				reg = <0x30000 0x10000>;
+				read-only;
+			};
+
+			factory: partition@40000 {
+				label = "factory";
+				reg = <0x40000 0x10000>;
+				read-only;
+			};
+
+			partition@50000 {
+				label = "firmware";
+				reg = <0x50000 0x7b0000>;	/* kernel+rootfs, auto-split */
+				compatible = "denx,uimage";
+			};
+		};
+	};
+};
+
+&state_default {
+	gpio {
+		/* free the pins used as GPIO for LEDs/buttons/ephy */
+		groups = "i2c", "uartf", "wled", "ephy", "spi refclk";
+		function = "gpio";
+	};
+};
+
+&ethernet {
+	pinctrl-names = "default";
+	mtd-mac-address = <&factory 0x4>;		/* TODO[2]: verify offset (0x4 vs 0x28) */
+	mediatek,portmap = "llllw";			/* 4x LAN + 1x WAN */
+};
+
+&gsw {
+	mediatek,port4 = "ephy";
+};
+
+/* 2.4 GHz — MT7620A built-in wmac */
+&wmac {
+	ralink,mtd-eeprom = <&factory 0x0>;
+};
+
+/* 5 GHz — MT7610E on PCIe */
+&pcie {
+	status = "okay";
+};
+
+&pcie0 {
+	wifi@0,0 {
+		reg = <0x0000 0 0 0 0>;
+		ralink,mtd-eeprom = <&factory 0x8000>;	/* TODO[1]: verify 5GHz sub-offset */
+	};
+};

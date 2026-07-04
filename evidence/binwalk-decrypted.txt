@@ -1,0 +1,16 @@
+
+                  /private/tmp/claude-501/-Users-sadiq-Downloads-Archer-C20v4-US-0-9-1-4-16-up-boot-250117-rel63441---1-/7d5d72d1-d2f3-47fb-9040-486e7283cb08/scratchpad/dir819_dec.bin
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+DECIMAL                            HEXADECIMAL                        DESCRIPTION
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+144                                0x90                               LZMA compressed data, properties: 0x5D, dictionary size: 8388608 bytes, compressed size: 1922146 bytes, uncompressed size: 
+                                                                      6174788 bytes
+1966224                            0x1E0090                           SquashFS file system, little endian, version: 4.0, compression: lzma, inode count: 880, block size: 65536, image size: 4728208 
+                                                                      bytes, created: 2020-02-07 09:27:13
+6725813                            0x66A0B5                           LZMA compressed data, properties: 0x5D, dictionary size: 65536 bytes, compressed size: 10554 bytes, uncompressed size: 62747 
+                                                                      bytes
+6736367                            0x66C9EF                           LZMA compressed data, properties: 0x5D, dictionary size: 65536 bytes, compressed size: 31947 bytes, uncompressed size: 58194 
+                                                                      bytes
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Analyzed 1 file for 85 file signatures (187 magic patterns) in 75.0 milliseconds

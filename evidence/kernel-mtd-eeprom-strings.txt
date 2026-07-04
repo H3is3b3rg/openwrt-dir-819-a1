@@ -1,0 +1,8 @@
+# key strings from decrypted+decompressed stock kernel (vmlinux)
+# proves: dynamic mtdparts scheme, wifi cal read from /dev/mtd0
+--> rtmp_ee_flash_reset copy %s to eeprom buffer
+/dev/mtd0
+/etc/Wireless/RT2860AP/MT7620_EEPROM.bin
+%s%d(boot),%d(kernel),%d(rootfs),131072(multi_lang),131072(deflang)
+console=ttyS0,115200  root=31:2 mtdparts=spi_flash:
+Unable to Open the /dev/mtd0 partition

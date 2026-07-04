@@ -1,0 +1,17 @@
+# Encrypted vendor firmware blob — D-Link copyright, do not redistribute.
+# Obtain from D-Link support for your region, then tools/decrypt-shrs.sh it.
+/DIR-819 A1.bin
+
+# Decrypted / derived firmware artifacts (regenerate with tools/decrypt-shrs.sh)
+/dir819_dec.bin
+/vmlinux.bin
+*.orig
+*.extracted/
+
+# Assistant / tool state
+.omc/
+
+# macOS
+.DS_Store
+
+# NOTE: reference/eeprom/*.bin (GPL calibration blobs) are intentionally tracked.

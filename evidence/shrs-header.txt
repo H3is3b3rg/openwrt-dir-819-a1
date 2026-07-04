@@ -1,0 +1,5 @@
+# 'DIR-819 A1.bin' first 64 bytes: SHRS magic, sizes, IV @0x0C
+00000000: 5348 5253 0066 3094 0066 30a0 67c6 6973  SHRS.f0..f0.g.is
+00000010: 51ff 4aec 29cd baab f2fb e346 89ea 515b  Q.J.)......F..Q[
+00000020: 3148 b72a 8f58 35c8 0138 8824 a867 5334  1H.*.X5..8.$.gS4
+00000030: 761d 4e49 c393 b6b2 215f e284 8422 6db4  v.NI....!_..."m.
