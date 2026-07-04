@@ -62,6 +62,10 @@ flashed via U-Boot TFTP**, not the web page.
 ## Repo layout
 
 ```
+BUILD.md                           # how to build the images (verified on 25.12.5)
+INSTALL.md                         # how to flash (TFTP initramfs -> sysupgrade)
+bin/targets/ramips/mt7620/         # prebuilt images + manifest + sha256sums
+build/                             # setup.sh, patch.sh (reproducible build)
 dts/mt7620a_dlink_dir-819-a1.dts   # device tree (GPL-verified partitions + GPIOs)
 image/mt7620-dir-819-a1.mk         # OpenWrt image recipe (verified -g/-m/-p flags)
 tools/decrypt-shrs.sh              # SHRS firmware decryptor
@@ -84,16 +88,16 @@ small GPL calibration blobs under `reference/eeprom/` are intentionally tracked.
 
 ## Remaining work
 
-1. **Add the `tbs_dlink` host tool** to an OpenWrt tree (`reference/anlix/tbs_dlink.{c,h}`
-   → `tools/firmware-utils/`), drop in the DTS and the `image/` recipe.
-2. **Build** in an OpenWrt tree.
-3. **Flash** via U-Boot TFTP over Ethernet (see safety note below).
-4. Confirm three DTS `TODO`s on hardware (`cat /proc/mtd` + factory hexdump): the
-   MT7620/MT7610E EEPROM sub-offsets and the MAC offset. All have safe defaults.
+Everything up to working images is **done**: DTS, flash layout, and decryption
+are cross-verified ([docs/verification.md](docs/verification.md)), and the images
+build cleanly on 25.12.5 ([BUILD.md](BUILD.md)). What's left is the physical step:
 
-The device tree, decryption, flash layout, and recipe flags are complete and
-cross-verified (see [`docs/verification.md`](docs/verification.md)); what remains
-is a build + hardware flash.
+1. **Flash on hardware** — TFTP-boot the initramfs, then `sysupgrade`. Full
+   procedure in [INSTALL.md](INSTALL.md). (Needs an Ethernet cable; a USB-TTL
+   serial adapter is strongly recommended but optional.)
+2. **Confirm three DTS `TODO`s** once booted (`cat /proc/mtd` + factory hexdump):
+   the MT7610E EEPROM sub-offset, the MAC offset, and the port order. All have
+   safe defaults, so they don't block first boot.
 
 ## Safety / recovery
 

@@ -1,18 +1,32 @@
-# DIR-819 A1 — OpenWrt image recipe & build
+# DIR-819 A1 — image recipe notes
 
-The recipe snippet is [`../image/mt7620-dir-819-a1.mk`](../image/mt7620-dir-819-a1.mk);
-merge it into `target/linux/ramips/image/mt7620.mk` of an OpenWrt checkout.
+The recipe snippet is [`../image/mt7620-dir-819-a1.mk`](../image/mt7620-dir-819-a1.mk)
+(merge into `target/linux/ramips/image/mt7620.mk`).
 
-## The D-Link/TBS header (`tbs_dlink`)
+- **Building the images:** see [../BUILD.md](../BUILD.md) (verified on 25.12.5).
+- **Flashing them:** see [../INSTALL.md](../INSTALL.md).
 
-D-Link/TBS firmware carries a 144-byte header (`update_hdr_t` in
-`../reference/anlix/tbs_dlink.h`) — a CRC, kernel/rootfs offsets & sizes, and
-ASCII product/model/region/version fields. The stock bootloader and web UI
-validate it, so **`factory.bin` must carry it**; `sysupgrade.bin` does not (it is
-raw firmware-partition content).
+This page just documents the recipe design and the optional D-Link factory image.
 
-Verified against your firmware (`docs/verification.md`): the header the tool
-writes matches your image's real header, and its flags map to your unit:
+## What the recipe produces
+
+The device build (`Device/dlink_dir-819-a1`) emits:
+
+- `…-squashfs-sysupgrade.bin` — kernel + squashfs rootfs, header-less; the raw
+  firmware-partition content. This is the image you flash.
+- `…-initramfs-kernel.bin` — auto-generated; a RAM-only image for TFTP boot.
+
+`IMAGE_SIZE := 7872k` bounds it to the firmware partition; `pad-to 1900544`
+(0x1D0000) fixes the kernel region and `mtdsplit-uimage` locates the rootfs after
+it. The 25.12 kernel fits under that cap; if a heavier config overflows `pad-to`,
+raise the value.
+
+## The D-Link/TBS `factory` image (NOT built by default)
+
+A `factory.bin` would carry a 144-byte D-Link/TBS header (`update_hdr_t` in
+[`../reference/anlix/tbs_dlink.h`](../reference/anlix/tbs_dlink.h)) so the **stock**
+bootloader/web-UI accepts it on the first flash. Its flags are verified against
+this unit's firmware header ([verification.md](verification.md)):
 
 ```
 -p DIR-819    product     (header @0x30 = "DIR-819")
@@ -20,38 +34,21 @@ writes matches your image's real header, and its flags map to your unit:
 -g CA         region      (header @0x80 = "CA")
 ```
 
-### Build the host tool
-`tbs_dlink` is not in mainline OpenWrt. Before building:
-1. copy `reference/anlix/tbs_dlink.{c,h}` → `tools/firmware-utils/src/`
-2. add a `tbs_dlink` target to `tools/firmware-utils/Makefile`
+**It is intentionally disabled**, for two reasons:
 
-Otherwise the `tbs-dlink` build step fails.
+1. The bundled `tbs_dlink` tool is buggy — it `malloc(ksize+rsize)` and reads the
+   whole image into that buffer, so it **spins** unless given `-k`/`-r` (hex)
+   sized to hold the padded image.
+2. Even generated, a header-wrapped image isn't verified to boot under
+   `denx,uimage` (the 144-byte header shifts the uImage) without on-hardware test.
 
-## Build
+The install path — **TFTP-boot the initramfs, then `sysupgrade`** — needs no
+factory image, so it's avoided. To experiment with it anyway, the commented block
+in [`../image/mt7620-dir-819-a1.mk`](../image/mt7620-dir-819-a1.mk) shows the
+working `-k 0x1D0000 -r 0x5D0000 …` invocation and the `tools/` host-package setup.
 
-```sh
-# in an OpenWrt source tree, after adding the DTS, the .mk snippet, and the tool:
-cp .../mt7620a_dlink_dir-819-a1.dts target/linux/ramips/dts/
-make menuconfig      # Target: ramips / mt7620 ; select D-Link DIR-819 A1
-make -j$(nproc)
-# outputs:
-#   bin/targets/ramips/mt7620/*dlink_dir-819-a1-squashfs-factory.bin
-#   bin/targets/ramips/mt7620/*dlink_dir-819-a1-squashfs-sysupgrade.bin
-```
+## Why not the stock web UI
 
-### Kernel-size caveat
-`pad-to 1900544` caps the kernel at ~1856 KiB. Modern OpenWrt kernels can exceed
-this. If the build errors at `pad-to`, raise the value in the recipe (the DTS uses
-a single combined `firmware` partition with `mtdsplit-uimage`, so no matching DTS
-change is needed — the splitter scans for the rootfs).
-
-## Flash (Ethernet only — see docs/findings.md §8)
-
-1. **Validate recovery first**: put the router in U-Boot TFTP recovery over
-   Ethernet and confirm it responds *before* overwriting stock.
-2. TFTP the `factory.bin` via U-Boot recovery. (The stock web UI will reject it —
-   it wants an SHRS-encrypted image; the raw OpenWrt image is not.)
-3. Thereafter use `sysupgrade.bin` from within OpenWrt.
-
-`u-boot` and `factory` stay read-only, so a bad flash = non-booting kernel,
-recoverable via the same TFTP path — not a brick.
+The stock web UI only accepts D-Link **SHRS-encrypted** images
+([decryption.md](decryption.md)); a raw OpenWrt image is rejected. Installation
+is via **U-Boot TFTP over Ethernet** — never Wi-Fi.

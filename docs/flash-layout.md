@@ -14,10 +14,10 @@ kernel, `drivers/mtd/maps/ralink-flash.{h,c}` (copied to `../reference/`).
 
 Total = `0x800000` exactly (verified: no gaps, no overlaps).
 
-Within `factory`:
-- `0x0000` — MT7620A (2.4 GHz) EEPROM  → DTS `&wmac  ralink,mtd-eeprom = <&factory 0x0>`
-- `0x8000` — MT7610E (5 GHz) EEPROM   → DTS `&pcie0 ... ralink,mtd-eeprom = <&factory 0x8000>` *(TODO: confirm)*
-- `0x0004` — MAC address (assumed)     → DTS `mtd-mac-address = <&factory 0x4>` *(TODO: confirm vs 0x28)*
+Within `factory` (wired via a `nvmem-layout` in the DTS — 25.12 convention):
+- `0x0000` — MT7620A (2.4 GHz) EEPROM  → cell `eeprom_factory_0` → `&wmac` nvmem-cells
+- `0x8000` — MT7610E (5 GHz) EEPROM   → cell `eeprom_factory_8000` → `&pcie0` wifi nvmem-cells *(TODO: confirm 0x8000)*
+- `0x0004` — MAC address (assumed)     → cell `macaddr_factory_4` (`mac-base`) *(TODO: confirm vs 0x28)*
 
 ## Evidence
 
