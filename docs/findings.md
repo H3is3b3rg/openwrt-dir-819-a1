@@ -102,13 +102,19 @@ wiped `factory` partition if needed.
   impossible and unsafe).
 - `u-boot` + `factory` stay read-only → a bad firmware flash = non-booting kernel,
   not a brick; recover via the bootloader's recovery mode.
-- **Recovery mode verified on hardware (2026-07-05):** hold Reset through
-  power-on ~15 s → HTTP "Update Firmware" upload page at hardcoded
+- **Recovery mode verified end-to-end on hardware (2026-07-05):** hold Reset
+  through power-on ~15 s → HTTP "Update Firmware" page at hardcoded
   `192.168.1.1` (ARP + HTTP only, no ping reply, no TFTP). LEDs: power +
-  2.4 GHz + WPS. Details: `docs/recovery-dryrun.md`,
-  `evidence/bootloader-recovery-page.html`. Accepted image format still
-  unverified — upload a known-good stock image end-to-end before flashing
-  OpenWrt.
+  2.4 GHz + WPS. Uploaded a correctly packaged stock image → it programmed
+  flash and rebooted to working stock. **Full Ethernet-only unbrick
+  confirmed.**
+- **Accepted recovery image format:** `144-byte update_hdr_t header +
+  kernel/rootfs (image_len) + 4-byte tail CRC`, TBS length-appended
+  complemented CRC (`reference/anlix/tbs_dlink.c`, not zlib). Recovery
+  validates and refuses malformed images without writing (SHRS and raw
+  decrypted both rejected). Build with `tools/mk-tbs-recovery.py`; OpenWrt's
+  `tbs_dlink`-packed `factory.bin` already matches and flashes directly.
+  Details: `docs/recovery-dryrun.md`, `evidence/bootloader-recovery-page.html`.
 
 ## 9. Open items (verify on hardware; safe defaults assumed in the DTS)
 

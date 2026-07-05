@@ -24,11 +24,27 @@
 >   `curl --interface en5 -i http://192.168.1.1/`
 > - Normal boots are bootloader-silent (no every-boot recovery window);
 >   stock takes ~55 s to boot and then chatters mDNS.
-> - **Still unverified:** which image formats the recovery form accepts
->   (SHRS-encrypted stock, decrypted TBS 90-byte-header image, or OpenWrt
->   factory.bin) and whether it validates before writing flash. Do the
->   end-to-end test by uploading a KNOWN-GOOD stock image before ever
->   flashing OpenWrt.
+> - **Accepted image format — VERIFIED end-to-end 2026-07-05.** The recovery
+>   validates checksums and **refuses malformed images without writing**
+>   (rejects SHRS-encrypted and raw-decrypted alike: *"Checksum validation
+>   failed"*), so a bad upload cannot brick. A correctly packaged stock image
+>   was uploaded, written, and **booted back to working stock** — full
+>   Ethernet-only unbrick confirmed. Accepted format:
+>
+>   ```
+>   [ 144-byte update_hdr_t header ]   image_checksum over the body
+>   [ kernel+rootfs, image_len bytes ] NO trailing language packs
+>   [ 4-byte tail file_checksum ]      over header+body
+>   ```
+>
+>   Checksum = length-appended, complemented CRC, reflected 0xedb88320 table
+>   applied MSB-first (POSIX cksum-style; NOT zlib CRC32) — see
+>   `reference/anlix/tbs_dlink.c`. Build one from a decrypted stock image with
+>   `tools/mk-tbs-recovery.py`; upload with
+>   `curl --interface en5 -F 'filename=@img' http://192.168.1.1/`. The reply
+>   *"New software is being programmed…"* means accepted; it reboots in ~90 s.
+>   **OpenWrt's own factory.bin (built by tbs_dlink) is already in this exact
+>   format**, so it flashes through the same recovery page directly.
 >
 > The original (pre-result) procedure follows, kept for re-runs on other
 > units.

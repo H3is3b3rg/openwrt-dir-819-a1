@@ -95,14 +95,25 @@ TFTP** (the bootloader runs no TFTP server and fetches nothing):
 3. It answers **ARP and HTTP only — it does not reply to ping**. Verify with
    `curl -i http://192.168.1.1/` (an "Update Firmware" page), not ping.
 4. Upload the image via the form ("Update Software", multipart POST, field
-   `filename`); the page states the process takes ~3 minutes and reboots.
+   `filename`, no serial needed):
+   `curl --interface en5 -F 'filename=@<image>' http://192.168.1.1/`.
+   Reply *"New software is being programmed…"* = accepted; it writes flash
+   and reboots in ~90 s. Reply *"Checksum validation failed"* = rejected,
+   nothing written (safe — try a correctly formatted image).
 5. To leave recovery without flashing anything: just power-cycle.
 
-> ⚠️ **Unverified:** which image formats the form accepts (SHRS-encrypted
-> stock, decrypted TBS-header image, OpenWrt factory/sysupgrade) and whether
-> it validates before writing. Before ever flashing OpenWrt, do the
-> end-to-end test: enter recovery and upload a **known-good stock image**;
-> only proceed once that demonstrably works.
+**Accepted image format (verified end-to-end on hardware 2026-07-05):**
+`144-byte update_hdr_t header + kernel/rootfs (image_len) + 4-byte tail
+CRC`, using the TBS length-appended complemented CRC (see
+`reference/anlix/tbs_dlink.c`; NOT zlib CRC32). The recovery **validates and
+refuses malformed images without writing**, so a bad upload can't brick it.
+
+- **Stock revert image:** `tools/decrypt-shrs.sh "DIR-819 A1.bin" dec.bin`
+  then `tools/mk-tbs-recovery.py dec.bin stock-recovery.bin`. (A raw
+  decrypted image or the encrypted `DIR-819 A1.bin` are both **rejected** —
+  they lack the tail CRC / native header the bootloader checks.)
+- **OpenWrt:** the build's `factory.bin` (packed by `tbs_dlink`) is already
+  in this exact format — upload it to the recovery page directly.
 
 ---
 
@@ -139,15 +150,19 @@ sha256sum -c releases/25.12.5/targets/ramips/mt7620/sha256sums
 
 The bootloader survives, so revert via the same HTTP recovery:
 
-1. Enter recovery (hold Reset through power-on ~15 s) and browse to
+1. Enter recovery (hold Reset through power-on ~15 s); the page is at
    `http://192.168.1.1/` (Method B above).
-2. Upload the stock firmware via the form — try the **decrypted** TBS-header
-   image first (regenerate with `tools/decrypt-shrs.sh` from your
-   `DIR-819 A1.bin`); if rejected, try the original encrypted
-   `DIR-819 A1.bin`.
-3. Because the exact accepted format is unconfirmed, **do this recovery
-   upload dry-run with the stock image before you ever flash OpenWrt** so
-   you know reverting works.
+2. Build the stock recovery image (verified working):
+   ```
+   tools/decrypt-shrs.sh "DIR-819 A1.bin" dec.bin
+   tools/mk-tbs-recovery.py dec.bin stock-recovery.bin
+   ```
+3. Upload it: `curl --interface en5 -F 'filename=@stock-recovery.bin'
+   http://192.168.1.1/`. On *"New software is being programmed…"* it writes
+   and reboots to stock in ~90 s.
+
+This exact round-trip was validated on hardware (2026-07-05), so reverting
+is known-good.
 
 ## Quick reference
 
