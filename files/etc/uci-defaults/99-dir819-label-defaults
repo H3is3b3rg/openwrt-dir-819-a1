@@ -1,34 +1,46 @@
 #!/bin/sh
-# DIR-819 A1 — reproduce the factory label credentials on every reset.
-# Label (unit S/N QXOE1J4005606):
-#   IP 192.168.0.1 | 2.4G SSID dlink-XXXX | 5G SSID dlink-XXXX-5GHz
-#   WiFi password REDACTED-WIFI-KEY | admin "Admin"/blank
+# DIR-819 A1 — factory-reset defaults matching the printed label (S/N QXOE1J4005606).
+# Runs on every factory reset so the router comes up working out of the box:
+#   IP 192.168.0.1 | 2.4G dlink-XXXX | 5G dlink-XXXX-5GHz | WPA2 REDACTED-WIFI-KEY
+#   web UI login "Admin" / blank
 
-# LAN IP to match the printed default
-uci -q set network.lan.ipaddr='192.168.0.1'
-uci -q set network.lan.netmask='255.255.255.0'
+# --- LAN at the printed default IP ---
+uci -q batch <<-UCI
+	set network.lan.ipaddr=192.168.0.1
+	set network.lan.netmask=255.255.255.0
+	commit network
+UCI
 
-# WiFi: set SSID + WPA2 key on both radios (radio0=2.4G, radio1=5G by convention)
-for dev in $(uci -q show wireless | sed -n "s/^wireless\.\(.*\)=wifi-iface$/\1/p"); do
-	band=$(uci -q get wireless.$dev.device)
-	uci -q set wireless.$dev.encryption='psk2'
-	uci -q set wireless.$dev.key='REDACTED-WIFI-KEY'
-	uci -q set wireless.$dev.disabled='0'
-done
-# assign SSIDs per radio (2.4G vs 5G) by radio band
-b0=$(uci -q get wireless.radio0.band); [ "$b0" = "5g" ] && s0="dlink-XXXX-5GHz" || s0="dlink-XXXX"
-b1=$(uci -q get wireless.radio1.band); [ "$b1" = "5g" ] && s1="dlink-XXXX-5GHz" || s1="dlink-XXXX"
-for dev in $(uci -q show wireless | sed -n "s/^wireless\.\(.*\)=wifi-iface$/\1/p"); do
-	r=$(uci -q get wireless.$dev.device)
-	case "$r" in
-		radio0) uci -q set wireless.$dev.ssid="$s0" ;;
-		radio1) uci -q set wireless.$dev.ssid="$s1" ;;
+# --- WiFi: ensure a config exists, then set label SSIDs + WPA2 key on both bands ---
+[ -f /etc/config/wireless ] || wifi config
+for dev in $(uci -q show wireless | sed -n "s/^wireless\.\([^.]*\)=wifi-iface$/\1/p"); do
+	radio=$(uci -q get wireless.$dev.device)
+	band=$(uci -q get wireless.$radio.band)
+	case "$band" in
+		5g) ssid="dlink-XXXX-5GHz" ;;
+		*)  ssid="dlink-XXXX" ;;
 	esac
+	uci -q batch <<-UCI
+		set wireless.$dev.ssid=$ssid
+		set wireless.$dev.encryption=psk2
+		set wireless.$dev.key=REDACTED-WIFI-KEY
+		set wireless.$dev.disabled=0
+	UCI
 done
-
-uci -q commit network
+for radio in $(uci -q show wireless | sed -n "s/^wireless\.\([^.]*\)=wifi-device$/\1/p"); do
+	uci -q set wireless.$radio.disabled=0
+	uci -q set wireless.$radio.country=US
+done
 uci -q commit wireless
-# --- LuCI: allow the "Admin" username (full access) ---
+
+# --- Web UI (LuCI) login: username "Admin", blank password, per the label ---
+if ! grep -q "^Admin:" /etc/passwd; then
+	echo "Admin:x:0:0:Admin:/root:/bin/ash" >> /etc/passwd
+	echo "Admin::0:0:99999:7:::" >> /etc/shadow
+fi
+# blank the root password too (label admin password is blank)
+sed -i "s|^root:[^:]*:|root::|" /etc/shadow
+# rpcd login entry so LuCI accepts the "Admin" username (full ACL)
 if ! uci -q show rpcd | grep -q "username='Admin'"; then
 	idx=$(uci add rpcd login)
 	uci -q batch <<-UCI
@@ -39,5 +51,21 @@ if ! uci -q show rpcd | grep -q "username='Admin'"; then
 		commit rpcd
 	UCI
 fi
+
+# --- LEDs: 2.4G LED follows the 2.4G radio (phy1 here; phy0 is 5G),
+#     Internet LED follows WAN. Power + 5G LEDs are hardware-driven. ---
+uci -q batch <<-UCI
+	set system.wlan24=led
+	set system.wlan24.name=2.4G
+	set system.wlan24.sysfs=green:wlan-2ghz
+	set system.wlan24.trigger=phy1tpt
+	set system.wan_led=led
+	set system.wan_led.name=Internet
+	set system.wan_led.sysfs=green:wan
+	set system.wan_led.trigger=netdev
+	set system.wan_led.dev=wan
+	set system.wan_led.mode=link tx rx
+	commit system
+UCI
 
 exit 0
