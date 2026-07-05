@@ -55,9 +55,9 @@ clone `-b main` instead of `-b v25.12.5` in `setup.sh`.
 
 `sysupgrade` metadata: `supported_devices=["dlink,dir-819-a1"]`.
 
-Committed images (OpenWrt download-server layout):
-- `releases/25.12.5/targets/ramips/mt7620/` — manifest + `sha256sums`
-- `snapshots/targets/ramips/mt7620/` — manifest + `sha256sums`
+Images are published as [GitHub Releases](https://github.com/sadiqquadri/openwrt-dir-819-a1/releases)
+by CI (no longer committed to the repo) — `latest-release` (25.12.5) and
+`latest-snapshot` (main), each with a `sha256sums`.
 
 ### main build metrics (10× arm64 cores, 24 GB)
 - setup (deps + clone + feeds): **3m28s**; build (`make -j10`): **16m29s**; total ~20m.

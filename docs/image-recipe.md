@@ -24,7 +24,7 @@ raise the value.
 ## The D-Link/TBS `factory` image (NOT built by default)
 
 A `factory.bin` would carry a 144-byte D-Link/TBS header (`update_hdr_t` in
-[`../reference/anlix/tbs_dlink.h`](../reference/anlix/tbs_dlink.h)) so the **stock**
+`tbs_dlink.h`, in the private dir-819-a1-device-evidence repo) so the **stock**
 bootloader/web-UI accepts it on the first flash. Its flags are verified against
 this unit's firmware header ([verification.md](verification.md)):
 

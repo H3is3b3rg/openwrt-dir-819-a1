@@ -1,7 +1,7 @@
 # DIR-819 A1 — flash partition layout
 
 **8 MiB SPI-NOR (Macronix MX25L6405D).** Authoritative source: D-Link's own GPL
-kernel, `drivers/mtd/maps/ralink-flash.{h,c}` (copied to `../reference/`).
+kernel, `drivers/mtd/maps/ralink-flash.{h,c}` (in the private dir-819-a1-device-evidence repo).
 
 ## Verified layout
 
@@ -21,7 +21,7 @@ Within `factory` (wired via a `nvmem-layout` in the DTS — 25.12 convention):
 
 ## Evidence
 
-### ralink-flash.h (`../reference/ralink-flash.h`)
+### ralink-flash.h (private dir-819-a1-device-evidence repo)
 8 MiB / single-image / non-32M branch:
 ```c
 #define MTD_BOOT_PART_SIZE     0x30000   /* u-boot   */
@@ -29,7 +29,7 @@ Within `factory` (wired via a `nvmem-layout` in the DTS — 25.12 convention):
 #define MTD_FACTORY_PART_SIZE  0x10000   /* factory  */
 ```
 
-### ralink-flash.c (`../reference/ralink-flash.c`)
+### ralink-flash.c (private dir-819-a1-device-evidence repo)
 Partition order (offsets are `MTDPART_OFS_APPEND` = contiguous):
 ```
 Bootloader (mtdblock0)  0x0        MTD_BOOT_PART_SIZE     (0x30000)
@@ -51,7 +51,7 @@ independently confirming Factory ends at `0x50000`.
 
 ## Why the anlix DTS is wrong
 
-`../reference/anlix-DIR-819-A1.dts.wrong` places `factory` at `0x7e0000` — the
+The third-party DTS (`anlix-DIR-819-A1.dts.wrong`, private evidence repo) places `factory` at `0x7e0000` — the
 last 128 KiB, which the stock `mtdparts` labels `deflang` (a language pack). It
 also omits `config` and starts `kernel` at `0x30000`, overrunning the real
 Config+Factory. Building from it yields uncalibrated radios (the reported "flaky

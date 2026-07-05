@@ -39,7 +39,7 @@
 >
 >   Checksum = length-appended, complemented CRC, reflected 0xedb88320 table
 >   applied MSB-first (POSIX cksum-style; NOT zlib CRC32) — see
->   `reference/anlix/tbs_dlink.c`. Build one from a decrypted stock image with
+>   `tbs_dlink.c` (private dir-819-a1-device-evidence repo). Build one from a decrypted stock image with
 >   `tools/mk-tbs-recovery.py`; upload with
 >   `curl --interface en5 -F 'filename=@img' http://192.168.1.1/`. The reply
 >   *"New software is being programmed…"* means accepted; it reboots in ~90 s.

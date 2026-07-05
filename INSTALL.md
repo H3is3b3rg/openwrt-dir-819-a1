@@ -9,8 +9,8 @@
 
 ## The images
 
-From [`releases/25.12.5/targets/ramips/mt7620/`](releases/25.12.5/targets/ramips/mt7620/)
-(stable; or `snapshots/…` for the main build):
+Download from [GitHub Releases](https://github.com/sadiqquadri/openwrt-dir-819-a1/releases)
+— the `latest-release` tag (stable, recommended) or `latest-snapshot` (main build):
 
 - `…-initramfs-kernel.bin` — a RAM-only OpenWrt you **TFTP-boot** (nothing is
   written to flash; safe to try).
@@ -104,9 +104,10 @@ TFTP** (the bootloader runs no TFTP server and fetches nothing):
 
 **Accepted image format (verified end-to-end on hardware 2026-07-05):**
 `144-byte update_hdr_t header + kernel/rootfs (image_len) + 4-byte tail
-CRC`, using the TBS length-appended complemented CRC (see
-`reference/anlix/tbs_dlink.c`; NOT zlib CRC32). The recovery **validates and
-refuses malformed images without writing**, so a bad upload can't brick it.
+CRC`, using the TBS length-appended complemented CRC (see `tbs_dlink.c` in the
+private `sadiqquadri/dir-819-a1-device-evidence` repo; NOT zlib CRC32). The
+recovery **validates and refuses malformed images without writing**, so a bad
+upload can't brick it.
 
 - **Stock revert image:** `tools/decrypt-shrs.sh "DIR-819 A1.bin" dec.bin`
   then `tools/mk-tbs-recovery.py dec.bin stock-recovery.bin`. (A raw
@@ -141,9 +142,11 @@ Once the initramfs OpenWrt is running (`192.168.1.1`):
 3. **First setup:** browse to `http://192.168.1.1` (LuCI) or SSH in, **set a root
    password**, then configure Wi-Fi/network.
 
-Verify the file before flashing:
+Verify the file before flashing — download the image and `sha256sums` from
+the same [GitHub Release](https://github.com/sadiqquadri/openwrt-dir-819-a1/releases),
+then:
 ```
-sha256sum -c releases/25.12.5/targets/ramips/mt7620/sha256sums
+sha256sum -c sha256sums
 ```
 
 ## Reverting to stock

@@ -6,18 +6,18 @@ name: build-dir819
 
 on:
   schedule:
-    # Monthly (1st, 04:00 UTC) to keep CI minutes low. Each build is ~40-60 min;
-    # monthly ≈ one build/month. Trigger a build any time via "Run workflow"
-    # (workflow_dispatch) if you want a fresh one sooner.
-    - cron: '0 4 1 * *'          # monthly -> snapshot (OpenWrt main)
+    # Monthly (1st, 04:00 UTC). Builds the latest STABLE OpenWrt release; if no
+    # new release since last time, image-rev is unchanged and the device no-ops,
+    # so at most one wasted ~40-60 min build/month. Run manually anytime below.
+    - cron: '0 4 1 * *'          # monthly -> latest OpenWrt release
   workflow_dispatch:
     inputs:
       openwrt_ref:
-        description: 'OpenWrt ref (branch/tag/sha), e.g. main or v24.10.0'
-        default: 'main'
+        description: 'OpenWrt ref (blank = latest stable release tag; or main / v24.10.0)'
+        default: ''
       channel:
-        description: 'release channel: snapshot | release'
-        default: 'snapshot'
+        description: 'channel: release | snapshot'
+        default: 'release'
   push:                          # rebuild when the port itself changes
     paths: ['build/**','files/**','dts/**','tools/**','.github/workflows/build.yml']
 
@@ -32,7 +32,7 @@ jobs:
   build:
     runs-on: ubuntu-26.04-arm    # ARM64 hosted runner (Ubuntu 26.04)
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Free disk space
         run: |
@@ -51,8 +51,20 @@ jobs:
       - name: Resolve build parameters
         id: p
         run: |
-          REF="${{ github.event.inputs.openwrt_ref }}"; REF="${REF:-main}"
-          CH="${{ github.event.inputs.channel }}"; CH="${CH:-snapshot}"
+          CH="${{ github.event.inputs.channel }}"; CH="${CH:-release}"
+          REF="${{ github.event.inputs.openwrt_ref }}"
+          if [ -z "$REF" ]; then
+            if [ "$CH" = release ]; then
+              # newest FINAL stable OpenWrt tag (exclude -rc pre-releases)
+              REF=$(git ls-remote --tags --refs https://github.com/openwrt/openwrt 'v*' \
+                    | awk -F/ '{print $NF}' \
+                    | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+            else
+              REF=main
+            fi
+          fi
+          [ -n "$REF" ] || { echo "could not resolve OpenWrt ref"; exit 1; }
+          echo "Resolved channel=$CH ref=$REF"
           echo "ref=$REF"     >> "$GITHUB_OUTPUT"
           echo "channel=$CH"  >> "$GITHUB_OUTPUT"
 

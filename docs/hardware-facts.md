@@ -4,7 +4,7 @@ All of this was recovered **without a serial console**, by flashing a modified
 stock firmware through the TBS HTTP recovery that added a root-run CGI
 (`webproc`/`webupg` replaced — the only cgi-bin names mini_httpd whitelists),
 then reading `/proc` and dumping flash over HTTP. Raw data in
-`evidence/live-stock/`.
+the private dir-819-a1-device-evidence repo.
 
 ## Flash layout (ACTUAL — the earlier repo DTS was wrong)
 
@@ -58,17 +58,17 @@ in the first lines of boot output. See [openwrt-flash-attempt.md](openwrt-flash-
 ## Radio calibration (RF EEPROM)
 
 Located inside the boot partition config block (there is no standalone factory
-partition). Extracted to `evidence/live-stock/`:
+partition). Extracted to the private dir-819-a1-device-evidence repo:
 
 - **2.4 GHz MT7620** EEPROM @ flash **0x10220** (byte-exact vs
-  `reference/eeprom/MT7620_EEPROM_20160816.bin`). Backup copy @0x20220.
+  MediaTek's MT7620 EEPROM template). Backup copy @0x20220.
 - **5 GHz MT7610** EEPROM structure @ **0x10012** (near-exact vs reference).
 - The device MAC (below) is stored in the config block at 0x10526/0x20526; the
   EEPROM itself carries the reference template default MAC.
 
 ## Label / default credentials (unit S/N QXOE1J4005606)
 
-Photo: `evidence/live-stock/router-label.png`.
+Photo: in the private dir-819-a1-device-evidence repo.
 
 | | |
 |---|---|
@@ -113,7 +113,6 @@ Verified live over SSH:
 - On factory reset, `files/etc/uci-defaults/99-dir819-label-defaults`
   reproduces all of the above.
 
-Working factory image:
-`build-main/targets/ramips/mt7620/openwrt-dir-819-a1-factory-WORKING.bin`
-(flash via TBS recovery). Build env: container `dir819build` / volume
-`dir819_build`.
+Working factory image: the `…-factory.bin` asset on the latest
+[GitHub Release](https://github.com/sadiqquadri/openwrt-dir-819-a1/releases)
+(flash via TBS recovery). Build it yourself with `build/build.sh`.

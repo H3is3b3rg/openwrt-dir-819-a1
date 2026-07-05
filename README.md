@@ -11,15 +11,16 @@ Work-in-progress port of OpenWrt to the **D-Link DIR-819 A1** (MediaTek MT7620A 
 
 ## Prebuilt images
 
-Tracked in the OpenWrt download-server layout — **stable release** and **snapshot**
-both build and fit the 8 MiB flash:
+Published as [GitHub Releases](https://github.com/sadiqquadri/openwrt-dir-819-a1/releases)
+— **stable release** and **snapshot** both build and fit the 8 MiB flash:
 
-- `releases/25.12.5/targets/ramips/mt7620/` — **OpenWrt 25.12.5** (recommended)
-- `snapshots/targets/ramips/mt7620/` — **OpenWrt main** (dev snapshot)
+- `latest-release` — **OpenWrt 25.12.5** (recommended)
+- `latest-snapshot` — **OpenWrt main** (dev snapshot)
 
-Each holds `…-initramfs-kernel.bin` (TFTP-boot first),
-`…-squashfs-sysupgrade.bin` (then `sysupgrade`), a `.manifest`, and `sha256sums`.
-Verify e.g. `sha256sum -c releases/25.12.5/targets/ramips/mt7620/sha256sums`.
+Each release holds `openwrt-ramips-mt7620-dlink_dir-819-a1-initramfs-kernel.bin`
+(TFTP-boot first), `openwrt-ramips-mt7620-dlink_dir-819-a1-squashfs-sysupgrade.bin`
+(then `sysupgrade`), the `-factory.bin`, and `sha256sums`. Verify e.g. download
+both files from the same release, then `sha256sum -c sha256sums`.
 Rebuild either: see [BUILD.md](BUILD.md).
 
 ## Hardware
@@ -65,8 +66,6 @@ flashed via U-Boot TFTP**, not the web page.
 ```
 BUILD.md                           # how to build the images (verified on 25.12.5)
 INSTALL.md                         # how to flash (TFTP initramfs -> sysupgrade)
-releases/25.12.5/targets/ramips/mt7620/   # prebuilt images (stable) + manifest + sha256sums
-snapshots/targets/ramips/mt7620/          # prebuilt images (main snapshot)
 build/                             # setup.sh, patch.sh (reproducible build)
 dts/mt7620a_dlink_dir-819-a1.dts   # device tree (GPL-verified partitions + GPIOs)
 image/mt7620-dir-819-a1.mk         # OpenWrt image recipe (verified -g/-m/-p flags)
@@ -77,16 +76,20 @@ docs/flash-layout.md               # partition table + evidence
 docs/decryption.md                 # SHRS decryption
 docs/image-recipe.md               # recipe + tbs_dlink tool + build/flash
 docs/verification.md               # source cross-verification (claim-by-claim)
-reference/gpl/                     # D-Link GPL: ralink-flash.{h,c}, product.c, LEDs/btn, BoardConfig
-reference/gpl/../eeprom/           # real MT7620/MT7610 EEPROM calibration blobs
-reference/anlix/                   # tbs_dlink.{c,h} header tool + mt7620.mk (recipe ref)
-reference/anlix-DIR-819-A1.dts.wrong   # third-party DTS kept as counter-evidence
-evidence/                          # raw binwalk / header / kernel-string / entropy dumps
+evidence/                          # binwalk / header / kernel-string / entropy analysis
 ```
 
+Prebuilt images are no longer committed here — CI publishes them to
+[GitHub Releases](https://github.com/sadiqquadri/openwrt-dir-819-a1/releases) instead
+(see [Prebuilt images](#prebuilt-images) above). The D-Link GPL reference material
+(`reference/gpl/`, `reference/eeprom/`, `reference/anlix/`, the wrong third-party
+DTS) and the raw device dumps (`evidence/live-stock/`) have moved to the private
+`sadiqquadri/dir-819-a1-device-evidence` repo, since they contain third-party
+vendor/SDK material with unclear licensing that doesn't belong in this GPL-2.0
+public repo.
+
 The encrypted vendor image (`DIR-819 A1.bin`) is git-ignored (D-Link copyright —
-obtain it from D-Link support for your region, then decrypt with the script). The
-small GPL calibration blobs under `reference/eeprom/` are intentionally tracked.
+obtain it from D-Link support for your region, then decrypt with the script).
 
 ## Remaining work
 
@@ -113,3 +116,8 @@ TFTP. **Before overwriting stock, verify you can reach TFTP recovery over Ethern
 - D-Link DIR-819 GPL source: `abdullah-azab/Dir819gpl_code`
 - SHRS decryption: `0xricksanchez/dlink-decrypt`, key `c05fbf19…6ad8`
 - Closest supported board / DTS base: TP-Link Archer C20 v1 (`mt7620a_tplink_archer-c20-v1`)
+
+## License
+
+GPL-2.0 — see [LICENSE](LICENSE). Copyright (C) 2026 Sadiq Ahmed Mohiuddin
+Quadri. Derived from OpenWrt, also GPL-2.0.

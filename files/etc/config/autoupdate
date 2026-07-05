@@ -2,9 +2,9 @@
 # Toggle:  uci set autoupdate.settings.enabled=0; uci commit autoupdate
 config autoupdate 'settings'
 	option enabled '1'
-	# 'snapshot' tracks OpenWrt main (fresh, less tested); 'release' tracks
-	# stable OpenWrt tags (safer). Auto-flash risk is higher on snapshot.
-	option channel 'snapshot'
+	# 'release' tracks stable OpenWrt tags (tested, safer for auto-flash);
+	# 'snapshot' tracks OpenWrt main (fresh, less tested, higher risk).
+	option channel 'release'
 	option repo 'sadiqquadri/openwrt-dir-819-a1'
 	# updates PRESERVE config (sysupgrade keeps /etc). Set 0 for a clean reset.
 	option keep_config '1'

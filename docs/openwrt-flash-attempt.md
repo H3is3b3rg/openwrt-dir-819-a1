@@ -11,7 +11,7 @@ cracked it. The "does not boot" notes below are the historical first attempt.**
    `tbs_dlink` host tool **spins** on this image size, so the `factory.bin` was
    packed instead with `tools/tbs-dlink-pack.py` (a faithful, non-buggy
    reimplementation of `tbs_dlink.c:CreateImgFile`). Header fields + both CRCs
-   verified; artifacts in `build-main/targets/ramips/mt7620/`.
+   verified; built locally with `build/build.sh`.
 2. Entered recovery (hold Reset through power-on ~15 s), uploaded
    `…-factory.bin` to `http://192.168.1.1/`. Recovery **accepted** it
    (*"New software is being programmed…"*) and wrote flash.
@@ -53,7 +53,7 @@ effectively unknowable without one.
 
 - `tools/tbs-dlink-pack.py` — reliable TBS factory-image packer (replaces the
   spinning `tbs_dlink`).
-- `build-main/targets/ramips/mt7620/` — the built main images (factory does not
-  boot as-is; kept for the serial-equipped retry).
+- the local `build/build.sh` output — the built main images (this early attempt's
+  factory did not boot as-is; kept as a historical note).
 - Build env: container `dir819build` + volume `dir819_build` (OpenWrt main tree,
   patched, toolchain built — reusable for fast rebuilds).

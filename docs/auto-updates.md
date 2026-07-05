@@ -16,11 +16,12 @@ On success it publishes a GitHub **Release**:
 - immutable `‹channel›-‹rev›` (e.g. `snapshot-r0-abc1234`) — the rollback target,
 - moving `latest-‹channel›` — what the device polls.
 
-Triggers: **monthly** schedule (keeps CI minutes low — each build is ~40–60 min),
-on **push** to `build/ files/ dts/ tools/`, and manual **Run workflow**
-(pick ref + channel). Cost note: builds are free on public repos; on private
-repos ARM minutes bill, so the schedule is monthly — use Run-workflow for a
-fresh build on demand.
+By default it tracks the **latest stable OpenWrt release** (the newest final
+`vX.Y.Z` tag, resolved automatically each run) — not daily snapshots. Triggers:
+**monthly** schedule, on **push** to `build/ files/ dts/ tools/`, and manual
+**Run workflow** (blank ref = latest release; or pass `main`/a tag, and channel
+`release|snapshot`). If a month brings no new release, image-rev is unchanged and
+the device no-ops. Builds are free on public repos.
 
 > If GitHub hasn't yet GA'd the `ubuntu-26.04-arm` image, switch `runs-on` to
 > `ubuntu-24.04-arm` (one line).
@@ -51,8 +52,9 @@ room to stash a backup image), and a bootloader with no failsafe we control.
   the **TBS recovery web page over Ethernet** (see `docs/recovery-dryrun.md` /
   `INSTALL.md`). The pre-flash gate + verified CI builds make this unlikely.
 
-Safer still: set `channel=release` to track stable OpenWrt tags instead of daily
-`snapshot`. Disable anytime: `uci set autoupdate.settings.enabled=0; uci commit`.
+The device defaults to `channel=release` (stable tags). For the bleeding edge set
+`channel=snapshot` to track OpenWrt main instead — fresher, but higher auto-flash
+risk. Disable anytime: `uci set autoupdate.settings.enabled=0; uci commit`.
 
 ## Bootstrap
 

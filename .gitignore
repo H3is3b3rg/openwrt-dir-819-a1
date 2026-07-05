@@ -1,19 +1,19 @@
-# Encrypted vendor firmware blob — D-Link copyright, do not redistribute.
-# Obtain from D-Link support for your region, then tools/decrypt-shrs.sh it.
+# Encrypted vendor firmware blob - D-Link copyright, do not redistribute.
+# Obtain from D-Link support for your region and decrypt it locally.
 /DIR-819 A1.bin
 
-# Decrypted / derived firmware artifacts (regenerate with tools/decrypt-shrs.sh)
+# Decrypted / derived firmware artifacts (regenerate locally)
 /dir819_dec.bin
 /vmlinux.bin
 *.orig
 *.extracted/
 
+# Build output - images are published to GitHub Releases, never committed
+/artifacts/
+/.openwrt-build/
+
 # Assistant / tool state
 .omc/
 
-# Prebuilt images ARE tracked under bin/targets/ (OpenWrt layout).
-
 # macOS
 .DS_Store
-
-# NOTE: reference/eeprom/*.bin (GPL calibration blobs) are intentionally tracked.
