@@ -7,9 +7,15 @@ define Device/dlink_dir-819-a1
   DEVICE_VENDOR := D-Link
   DEVICE_MODEL := DIR-819
   DEVICE_VARIANT := A1
-  DEVICE_PACKAGES := kmod-mt76x0e kmod-mt7603 luci wpad-basic-mbedtls
+  # 5G MT7610 = kmod-mt76x0e; 2.4G is the MT7620 built-in MAC (rt2800soc,
+  # pulled in by the subtarget) so no extra 2.4G kmod is needed. kmod-mt7603
+  # is for a companion chip this board lacks -> deliberately omitted.
+  DEVICE_PACKAGES := kmod-mt76x0e luci wpad-basic-mbedtls
   KERNEL := $(KERNEL_DTB)
-  IMAGE/sysupgrade.bin := append-kernel | append-rootfs | pad-rootfs | append-metadata | check-size
+  # sysupgrade.bin pads the kernel to the 0x300000 "kernel" partition so the
+  # rootfs starts on its own mtd; platform_do_upgrade splits it back out.
+  IMAGE/sysupgrade.bin := append-kernel | pad-to 3145728 | append-rootfs | \
+	pad-rootfs | append-metadata | check-size
 endef
 # Partitions (DTS): u-boot 0x0/0x30000 (holds RF EEPROM @0x10220,0x10012),
 # kernel 0x30000/0x300000, rootfs 0x330000/0x4b0000.

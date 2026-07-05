@@ -1,0 +1,39 @@
+# Sysupgrade support for the DIR-819 A1 (split kernel/rootfs partitions).
+#
+# The DIR-819 A1 has SEPARATE NOR partitions ("kernel" @0x30000/0x300000 and
+# "rootfs" @0x330000/0x4b0000) rather than one combined "firmware" mtd. OpenWrt's
+# default_do_upgrade writes the whole image to a partition named "firmware",
+# which does not exist here -> a stock sysupgrade would fail. Add a device case
+# that splits the image back into the two mtds.
+#
+# --- a/target/linux/ramips/mt7620/base-files/lib/upgrade/platform.sh
+# +++ b/target/linux/ramips/mt7620/base-files/lib/upgrade/platform.sh
+# (inside platform_do_upgrade(), before the default_do_upgrade catch-all)
+
+	dlink,dir-819-a1)
+		# kernel padded to the 0x300000 "kernel" mtd, then rootfs to "rootfs".
+		# Config survives in the separate rootfs_data overlay (untouched here).
+		get_image "$1" | dd bs=3145728 count=1 conv=sync 2>/dev/null | mtd write - kernel
+		get_image "$1" | dd bs=3145728 skip=1 2>/dev/null | mtd -r write - rootfs
+		;;
+
+# Image recipe (target/linux/ramips/image/mt7620.mk) pads the kernel to the
+# 0x300000 boundary so the split above lands exactly on the partition edge:
+#   IMAGE/sysupgrade.bin := append-kernel | pad-to 3145728 | append-rootfs | \
+#       pad-rootfs | append-metadata | check-size
+#
+# BOOTSTRAP NOTE: the running image must already contain this case for over-the-
+# air sysupgrade to work. Images built BEFORE this patch lack it, so the FIRST
+# install of a sysupgrade-capable image has to go through the TBS recovery web
+# page (Ethernet). After that, every later image flashes over WiFi/LuCI.
+#
+# --- Factory (recovery) image, packed from the same build -------------------
+# The recovery page wants a TBS-wrapped image (144-byte header + body + CRC),
+# not the sysupgrade.bin. Produce it from the build outputs:
+#   1. take bin/targets/ramips/mt7620/*-squashfs-sysupgrade.bin
+#   2. strip the sysupgrade metadata trailer with the host fwtool:
+#        staging_dir/host/bin/fwtool -t -i /tmp/meta.json body.bin
+#      -> body.bin is now exactly  append-kernel|pad-to 0x300000|append-rootfs|pad-rootfs
+#   3. wrap it:
+#        tools/tbs-dlink-pack.py body.bin factory.bin \
+#            --ksize 0x300000 --rsize 0x4b0000 -g CA -m DIR819 -p DIR-819
