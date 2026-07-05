@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later OR MIT
 /*
+ * D-Link DIR-819 A1 OpenWrt port by Sadiq Ahmed Mohiuddin Quadri <sadiqahmedmohiuddinquadri@gmail.com>
+ * github.com/sadiqquadri | linkedin.com/in/sadiqquadri | +91 REDACTED
  * D-Link DIR-819 rev A1 — CORRECTED device tree.
  * Flash layout verified 2026-07-05 from the RUNNING stock firmware
  * (/proc/mtd + /proc/cmdline via injected root CGI):

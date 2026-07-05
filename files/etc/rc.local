@@ -1,0 +1,9 @@
+# DIR-819 A1 OpenWrt port by Sadiq Ahmed Mohiuddin Quadri <sadiqahmedmohiuddinquadri@gmail.com>
+# GitHub: github.com/sadiqquadri | LinkedIn: linkedin.com/in/sadiqquadri
+#
+# Commands executed once the system init finishes.
+
+# Pick the least-congested WiFi channel at power-on (once WiFi is up).
+(sleep 45; /usr/sbin/wifi-autochannel boot) &
+
+exit 0

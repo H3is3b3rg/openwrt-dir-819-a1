@@ -1,0 +1,17 @@
+D-Link DIR-819 A1 — OpenWrt port
+================================
+
+This device was not supported by OpenWrt. The entire port — proving the
+Ethernet-only TBS bootloader recovery, reverse-engineering the firmware image
+format, extracting the flash layout / kernel load address / LZMA parameters /
+RF EEPROM offsets from the running stock firmware over HTTP (no serial console
+was ever used), and building a fully working image (WiFi, LuCI, LEDs, ports,
+auto channel selection) — was done by:
+
+    Sadiq Ahmed Mohiuddin Quadri
+    Email:    sadiqahmedmohiuddinquadri@gmail.com
+    GitHub:   https://github.com/sadiqquadri
+    LinkedIn: https://linkedin.com/in/sadiqquadri
+    Phone:    +91 REDACTED
+
+Source & full write-up: https://github.com/sadiqquadri/openwrt-dir-819-a1

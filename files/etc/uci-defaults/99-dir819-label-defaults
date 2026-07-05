@@ -1,17 +1,21 @@
 #!/bin/sh
-# DIR-819 A1 — factory-reset defaults matching the printed label (S/N QXOE1J4005606).
-# Runs on every factory reset so the router comes up working out of the box:
-#   IP 192.168.0.1 | 2.4G dlink-XXXX | 5G dlink-XXXX-5GHz | WPA2 REDACTED-WIFI-KEY
-#   web UI login "Admin" / blank
+# DIR-819 A1 OpenWrt port by Sadiq Ahmed Mohiuddin Quadri
+#   sadiqahmedmohiuddinquadri@gmail.com | github.com/sadiqquadri
+#   linkedin.com/in/sadiqquadri | +91 REDACTED
+#
+# Factory-reset defaults so the router comes up configured out of the box,
+# using the credentials printed on the device label:
+#   IP 192.168.0.1 | 2.4G dlink-XXXX (ch1/HT20) | 5G dlink-XXXX-5GHz (ch44/VHT40)
+#   WPA2 REDACTED-WIFI-KEY | web UI Admin/blank | periodic + at-boot auto channel selection
 
-# --- LAN at the printed default IP ---
+# --- LAN ---
 uci -q batch <<-UCI
 	set network.lan.ipaddr=192.168.0.1
 	set network.lan.netmask=255.255.255.0
 	commit network
 UCI
 
-# --- WiFi: ensure a config exists, then set label SSIDs + WPA2 key on both bands ---
+# --- WiFi: SSIDs, WPA2 key, noise-resilient channels/widths on both bands ---
 [ -f /etc/config/wireless ] || wifi config
 for dev in $(uci -q show wireless | sed -n "s/^wireless\.\([^.]*\)=wifi-iface$/\1/p"); do
 	radio=$(uci -q get wireless.$dev.device)
@@ -28,19 +32,26 @@ for dev in $(uci -q show wireless | sed -n "s/^wireless\.\([^.]*\)=wifi-iface$/\
 	UCI
 done
 for radio in $(uci -q show wireless | sed -n "s/^wireless\.\([^.]*\)=wifi-device$/\1/p"); do
+	band=$(uci -q get wireless.$radio.band)
 	uci -q set wireless.$radio.disabled=0
 	uci -q set wireless.$radio.country=US
+	uci -q set wireless.$radio.cell_density=0
+	if [ "$band" = 5g ]; then
+		uci -q set wireless.$radio.channel=44
+		uci -q set wireless.$radio.htmode=VHT40
+	else
+		uci -q set wireless.$radio.channel=1
+		uci -q set wireless.$radio.htmode=HT20
+	fi
 done
 uci -q commit wireless
 
-# --- Web UI (LuCI) login: username "Admin", blank password, per the label ---
+# --- Web UI (LuCI) login: "Admin" / blank, per the label ---
 if ! grep -q "^Admin:" /etc/passwd; then
 	echo "Admin:x:0:0:Admin:/root:/bin/ash" >> /etc/passwd
 	echo "Admin::0:0:99999:7:::" >> /etc/shadow
 fi
-# blank the root password too (label admin password is blank)
 sed -i "s|^root:[^:]*:|root::|" /etc/shadow
-# rpcd login entry so LuCI accepts the "Admin" username (full ACL)
 if ! uci -q show rpcd | grep -q "username='Admin'"; then
 	idx=$(uci add rpcd login)
 	uci -q batch <<-UCI
@@ -52,8 +63,7 @@ if ! uci -q show rpcd | grep -q "username='Admin'"; then
 	UCI
 fi
 
-# --- LEDs: 2.4G LED follows the 2.4G radio (phy1 here; phy0 is 5G),
-#     Internet LED follows WAN. Power + 5G LEDs are hardware-driven. ---
+# --- LEDs: 2.4G->phy1 radio, Internet->WAN (Power+5G are hardware-driven) ---
 uci -q batch <<-UCI
 	set system.wlan24=led
 	set system.wlan24.name=2.4G
@@ -65,7 +75,20 @@ uci -q batch <<-UCI
 	set system.wan_led.trigger=netdev
 	set system.wan_led.dev=wan
 	set system.wan_led.mode=link tx rx
+UCI
+
+# --- Credit shown in LuCI (Firmware Version on the Overview page) ---
+grep -q "Sadiq" /etc/openwrt_release 2>/dev/null || \
+	sed -i "s|^DISTRIB_DESCRIPTION='\(.*\)'|DISTRIB_DESCRIPTION='\1 - DIR-819 A1 port by Sadiq Quadri'|" /etc/openwrt_release
+
+# --- Credit shown in LuCI (System description + notes) ---
+uci -q batch <<-UCI
+	set system.@system[0].description='DIR-819 A1 OpenWrt port by Sadiq Ahmed Mohiuddin Quadri (github.com/sadiqquadri)'
+	set system.@system[0].notes='Port, reverse-engineering & firmware: Sadiq Ahmed Mohiuddin Quadri <sadiqahmedmohiuddinquadri@gmail.com> | GitHub github.com/sadiqquadri | LinkedIn linkedin.com/in/sadiqquadri | +91 REDACTED | src: github.com/sadiqquadri/openwrt-dir-819-a1'
 	commit system
 UCI
+
+# --- Enable cron (periodic auto channel selection) ---
+/etc/init.d/cron enable
 
 exit 0
