@@ -34,12 +34,16 @@ done
 for radio in $(uci -q show wireless | sed -n "s/^wireless\.\([^.]*\)=wifi-device$/\1/p"); do
 	band=$(uci -q get wireless.$radio.band)
 	uci -q set wireless.$radio.disabled=0
-	uci -q set wireless.$radio.country=US
+	uci -q set wireless.$radio.country=IN
 	uci -q set wireless.$radio.cell_density=0
 	if [ "$band" = 5g ]; then
-		uci -q set wireless.$radio.channel=44
-		uci -q set wireless.$radio.htmode=VHT40
+		# UNII-1 (worldwide-legal) 80 MHz block: primary ch36, spans 36-48.
+		# 1x1 MT7610 -> up to ~433 Mbit/s PHY at strong signal.
+		uci -q set wireless.$radio.channel=36
+		uci -q set wireless.$radio.htmode=VHT80
 	else
+		# 2.4G stays 20 MHz: the driver drops 40 MHz on any 40-intolerant
+		# neighbour, and HT20 is the most compatible/robust in congestion.
 		uci -q set wireless.$radio.channel=1
 		uci -q set wireless.$radio.htmode=HT20
 	fi
@@ -88,6 +92,16 @@ uci -q batch <<-UCI
 	set system.@system[0].description='DIR-819 A1 OpenWrt port by Sadiq Ahmed Mohiuddin Quadri (github.com/sadiqquadri)'
 	set system.@system[0].notes='Port, reverse-engineering & firmware: Sadiq Ahmed Mohiuddin Quadri <sadiqahmedmohiuddinquadri@gmail.com> | GitHub github.com/sadiqquadri | LinkedIn linkedin.com/in/sadiqquadri | +91 REDACTED | src: github.com/sadiqquadri/openwrt-dir-819-a1'
 	commit system
+UCI
+
+# --- Routing: software flow offloading (NAT acceleration) ---
+# The 580 MHz MIPS core caps software NAT at ~100-150 Mbit/s; the nftables
+# flowtable fast-path lets established connections bypass full netfilter,
+# recovering most of the throughput stock got from its HW NAT engine.
+# (HW offload left off: MT7620 PPE support in mainline is unreliable.)
+uci -q batch <<-UCI
+	set firewall.@defaults[0].flow_offloading=1
+	commit firewall
 UCI
 
 # --- Enable cron (periodic auto channel selection) ---
