@@ -3,10 +3,13 @@
 #   sadiqahmedmohiuddinquadri@gmail.com | github.com/sadiqquadri
 #   linkedin.com/in/sadiqquadri | +91 REDACTED
 #
-# Factory-reset defaults so the router comes up configured out of the box,
-# using the credentials printed on the device label:
-#   IP 192.168.0.1 | 2.4G dlink-XXXX (ch1/HT20) | 5G dlink-XXXX-5GHz (ch44/VHT40)
-#   WPA2 REDACTED-WIFI-KEY | web UI Admin/blank | periodic + at-boot auto channel selection
+# Factory-reset defaults so the router comes up configured out of the box.
+# The WiFi credentials are NOT stored here: they are derived from the device at
+# first boot so nothing secret lives in this repo, yet they reproduce the printed
+# label exactly and survive factory reset -
+#   SSID = dlink-<last 2 bytes of the eth MAC>  (+ -5GHz for 5G)
+#   WPA2 = the stock key read from the u-boot/factory devdata in mtd0
+#   LAN 192.168.0.1 | web UI Admin/blank | at-boot + periodic auto channel select
 
 # --- LAN ---
 uci -q batch <<-UCI
@@ -15,19 +18,32 @@ uci -q batch <<-UCI
 	commit network
 UCI
 
-# --- WiFi: SSIDs, WPA2 key, noise-resilient channels/widths on both bands ---
+# --- WiFi credentials: derived from the device (never stored in this repo) ---
+# SSID suffix = last 2 bytes of the eth MAC; WPA2 key = stock wlan_2.4Gpasswd
+# from the u-boot/factory devdata (mtd0). Verified to reproduce the label creds.
 [ -f /etc/config/wireless ] || wifi config
+lmac=$(cat /sys/class/net/eth0/address 2>/dev/null)
+suf=$(echo "$lmac" | awk -F: '{print toupper($5 $6)}')
+[ -n "$suf" ] || suf=DEVICE
+key=$(dd if=/dev/mtd0 bs=64k count=3 2>/dev/null | strings | \
+	awk '/^wlan_2\.4Gpasswd$/{getline v; print v; exit}')
+# Fallback (devdata missing/erased): a device-unique key from the MAC, so we
+# never bring up an open/blank network. This path will NOT match the label.
+if [ -z "$key" ]; then
+	key=$(echo "$lmac" | md5sum | cut -c1-12)
+	logger -t dir819-defaults "mtd0 wlan_2.4Gpasswd not found; using MAC-derived key"
+fi
 for dev in $(uci -q show wireless | sed -n "s/^wireless\.\([^.]*\)=wifi-iface$/\1/p"); do
 	radio=$(uci -q get wireless.$dev.device)
 	band=$(uci -q get wireless.$radio.band)
 	case "$band" in
-		5g) ssid="dlink-XXXX-5GHz" ;;
-		*)  ssid="dlink-XXXX" ;;
+		5g) ssid="dlink-${suf}-5GHz" ;;
+		*)  ssid="dlink-${suf}" ;;
 	esac
 	uci -q batch <<-UCI
 		set wireless.$dev.ssid=$ssid
 		set wireless.$dev.encryption=psk2
-		set wireless.$dev.key=REDACTED-WIFI-KEY
+		set wireless.$dev.key=$key
 		set wireless.$dev.disabled=0
 	UCI
 done
@@ -104,7 +120,9 @@ uci -q batch <<-UCI
 	commit firewall
 UCI
 
-# --- Enable cron (periodic auto channel selection) ---
+# --- Enable cron (auto channel selection + daily auto-update check) ---
 /etc/init.d/cron enable
+# --- Enable post-update boot health-check / rollback ---
+/etc/init.d/dir819-bootcheck enable
 
 exit 0

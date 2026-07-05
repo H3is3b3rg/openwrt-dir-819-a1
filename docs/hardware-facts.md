@@ -75,14 +75,15 @@ Photo: `evidence/live-stock/router-label.png`.
 | Default IP | 192.168.0.1 |
 | Admin login | user **"Admin"**, password **blank** |
 | MAC | **EC:AD:E0:38:C7:7C** |
-| 2.4G SSID | **dlink-XXXX** |
-| 5G SSID | **dlink-XXXX-5GHz** |
-| WiFi password | **REDACTED-WIFI-KEY** (WPA2) |
-| WPS PIN | REDACTED-WPS-PIN |
+| 2.4G SSID | `dlink-<last 2 bytes of MAC>` (e.g. dlink-XXXX) |
+| 5G SSID | `dlink-<last 2 bytes of MAC>-5GHz` |
+| WiFi password | WPA2; stock value in mtd0 devdata `wlan_2.4Gpasswd` (redacted) |
 | H/W · F/W | A1 · 1.04 |
 
-These are reproduced on every OpenWrt factory reset by
-`files/etc/uci-defaults/99-dir819-label-defaults`.
+On every OpenWrt factory reset `files/etc/uci-defaults/99-dir819-label-defaults`
+reproduces these by DERIVING them from the device (SSID from the eth MAC, WPA2
+key read from the mtd0 devdata) — the actual credential values are never stored
+in this repo.
 
 ## Corrected device tree
 
@@ -105,8 +106,8 @@ all derived from device data, none guessed:
 
 Verified live over SSH:
 - LAN 192.168.0.1, WAN dhcp/dhcpv6.
-- WiFi both bands up: `dlink-XXXX` (2.4G, phy1) + `dlink-XXXX-5GHz` (5G, phy0),
-  WPA2 key `REDACTED-WIFI-KEY`, calibrated from the real EEPROMs (no EEPROM errors).
+- WiFi both bands up: `dlink-<MAC suffix>` (2.4G, phy1) + `…-5GHz` (5G, phy0),
+  WPA2 key read from mtd0 devdata, calibrated from the real EEPROMs (no errors).
 - LuCI reachable; login **Admin / blank** (rpcd login entry added).
 - LEDs: Internet=netdev(wan), 2.4G=phy1tpt, WPS (Power+5G are hardware).
 - On factory reset, `files/etc/uci-defaults/99-dir819-label-defaults`
