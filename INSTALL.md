@@ -9,7 +9,8 @@
 
 ## The images
 
-From [`bin/targets/ramips/mt7620/`](bin/targets/ramips/mt7620/):
+From [`releases/25.12.5/targets/ramips/mt7620/`](releases/25.12.5/targets/ramips/mt7620/)
+(stable; or `snapshots/…` for the main build):
 
 - `…-initramfs-kernel.bin` — a RAM-only OpenWrt you **TFTP-boot** (nothing is
   written to flash; safe to try).
@@ -124,7 +125,7 @@ Once the initramfs OpenWrt is running (`192.168.1.1`):
 
 Verify the file before flashing:
 ```
-sha256sum -c bin/targets/ramips/mt7620/sha256sums
+sha256sum -c releases/25.12.5/targets/ramips/mt7620/sha256sums
 ```
 
 ## Reverting to stock

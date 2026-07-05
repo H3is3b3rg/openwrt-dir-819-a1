@@ -1,6 +1,6 @@
 # Building the DIR-819 A1 OpenWrt image
 
-**Status: builds successfully on OpenWrt 25.12.5 (ramips/mt7620).** Produces a
+**Status: builds successfully on OpenWrt 25.12.5 and on main (ramips/mt7620).** Produces a
 flashable `sysupgrade.bin` and an `initramfs-kernel.bin`. The DTS compiles clean
 and the image fits the 8 MiB flash.
 
@@ -42,15 +42,27 @@ docker exec -u builder owrt-build bash -c 'cd /build/openwrt && make -j$(nproc)'
 
 Outputs land in `/build/openwrt/bin/targets/ramips/mt7620/`.
 
-## Result (25.12.5)
+## Results — builds on both the stable release and main
 
-| Image | Size | Purpose |
-|-------|------|---------|
-| `...-squashfs-sysupgrade.bin` | 7,471,377 B | flash from OpenWrt (`sysupgrade`) |
-| `...-initramfs-kernel.bin` | 6,278,904 B | TFTP-boot into RAM for first install |
+Same DTS + recipe build cleanly on **25.12.5** and on **main**, and both fit the
+8 MiB flash (limit 7872k = 8,060,928 B). To build `main` instead of the release,
+clone `-b main` instead of `-b v25.12.5` in `setup.sh`.
 
-`sysupgrade` metadata: `supported_devices=["dlink,dir-819-a1"]`, version
-`25.12.5`. Package list in `build/manifest.txt`; hashes in `build/SHA256SUMS`.
+| Branch | `sysupgrade.bin` | headroom | `initramfs-kernel.bin` | build time |
+|--------|------------------|----------|------------------------|------------|
+| 25.12.5 (release) | 7,471,377 B | 589,551 B | 6,278,904 B | ~ (see below) |
+| main (snapshot)   | 7,536,907 B | 524,021 B | 6,443,441 B | 16m29s (`make -j10`) |
+
+`sysupgrade` metadata: `supported_devices=["dlink,dir-819-a1"]`.
+
+Committed images (OpenWrt download-server layout):
+- `releases/25.12.5/targets/ramips/mt7620/` — manifest + `sha256sums`
+- `snapshots/targets/ramips/mt7620/` — manifest + `sha256sums`
+
+### main build metrics (10× arm64 cores, 24 GB)
+- setup (deps + clone + feeds): **3m28s**; build (`make -j10`): **16m29s**; total ~20m.
+- **Thermal: no throttling** — `CPU_Speed_Limit` stayed 100 the whole run, zero
+  `pmset -g thermlog` pressure events, peak load 13.5.
 
 ## Notes / gotchas hit during bring-up
 

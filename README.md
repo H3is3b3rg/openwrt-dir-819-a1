@@ -11,15 +11,16 @@ Work-in-progress port of OpenWrt to the **D-Link DIR-819 A1** (MediaTek MT7620A 
 
 ## Prebuilt images
 
-Built on OpenWrt 25.12.5, tracked under the OpenWrt output layout
-`bin/targets/ramips/mt7620/`:
+Tracked in the OpenWrt download-server layout — **stable release** and **snapshot**
+both build and fit the 8 MiB flash:
 
-- `openwrt-ramips-mt7620-dlink_dir-819-a1-initramfs-kernel.bin` — TFTP-boot first
-- `openwrt-ramips-mt7620-dlink_dir-819-a1-squashfs-sysupgrade.bin` — then `sysupgrade`
-- `…-dlink_dir-819-a1.manifest` (package list) · `sha256sums`
+- `releases/25.12.5/targets/ramips/mt7620/` — **OpenWrt 25.12.5** (recommended)
+- `snapshots/targets/ramips/mt7620/` — **OpenWrt main** (dev snapshot)
 
-Verify with `sha256sum -c bin/targets/ramips/mt7620/sha256sums`. Rebuild: see
-[BUILD.md](BUILD.md).
+Each holds `…-initramfs-kernel.bin` (TFTP-boot first),
+`…-squashfs-sysupgrade.bin` (then `sysupgrade`), a `.manifest`, and `sha256sums`.
+Verify e.g. `sha256sum -c releases/25.12.5/targets/ramips/mt7620/sha256sums`.
+Rebuild either: see [BUILD.md](BUILD.md).
 
 ## Hardware
 
@@ -64,7 +65,8 @@ flashed via U-Boot TFTP**, not the web page.
 ```
 BUILD.md                           # how to build the images (verified on 25.12.5)
 INSTALL.md                         # how to flash (TFTP initramfs -> sysupgrade)
-bin/targets/ramips/mt7620/         # prebuilt images + manifest + sha256sums
+releases/25.12.5/targets/ramips/mt7620/   # prebuilt images (stable) + manifest + sha256sums
+snapshots/targets/ramips/mt7620/          # prebuilt images (main snapshot)
 build/                             # setup.sh, patch.sh (reproducible build)
 dts/mt7620a_dlink_dir-819-a1.dts   # device tree (GPL-verified partitions + GPIOs)
 image/mt7620-dir-819-a1.mk         # OpenWrt image recipe (verified -g/-m/-p flags)
