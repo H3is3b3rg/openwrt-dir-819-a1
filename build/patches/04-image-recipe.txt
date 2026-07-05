@@ -10,7 +10,10 @@ define Device/dlink_dir-819-a1
   # 5G MT7610 = kmod-mt76x0e; 2.4G is the MT7620 built-in MAC (rt2800soc,
   # pulled in by the subtarget) so no extra 2.4G kmod is needed. kmod-mt7603
   # is for a companion chip this board lacks -> deliberately omitted.
-  DEVICE_PACKAGES := kmod-mt76x0e luci wpad-basic-mbedtls
+  # libustream-mbedtls + ca-bundle let the on-device auto-updater fetch
+  # releases over HTTPS. The authoritative recipe is build/build.sh.
+  DEVICE_PACKAGES := kmod-mt76x0e luci wpad-basic-mbedtls \
+	libustream-mbedtls ca-bundle
   KERNEL := $(KERNEL_DTB)
   # sysupgrade.bin pads the kernel to the 0x300000 "kernel" partition so the
   # rootfs starts on its own mtd; platform_do_upgrade splits it back out.

@@ -1,0 +1,16 @@
+# DIR-819 A1 automatic firmware updates (paired with the GitHub Actions builds).
+# Toggle:  uci set autoupdate.settings.enabled=0; uci commit autoupdate
+config autoupdate 'settings'
+	option enabled '1'
+	# 'snapshot' tracks OpenWrt main (fresh, less tested); 'release' tracks
+	# stable OpenWrt tags (safer). Auto-flash risk is higher on snapshot.
+	option channel 'snapshot'
+	option repo 'sadiqquadri/openwrt-dir-819-a1'
+	# updates PRESERVE config (sysupgrade keeps /etc). Set 0 for a clean reset.
+	option keep_config '1'
+	# after flashing, a boot health-check rolls back to the previous version if
+	# the new image comes up broken (network/services). Cannot recover a totally
+	# dead kernel - that still needs manual TBS recovery over Ethernet.
+	option auto_rollback '1'
+	# health-check grace period (seconds) before declaring a boot bad.
+	option health_wait '120'
