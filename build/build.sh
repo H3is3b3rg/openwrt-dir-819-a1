@@ -195,8 +195,9 @@ cp "$B"/openwrt-ramips-mt7620-dlink_dir-819-a1-squashfs-sysupgrade.bin \
    "$B"/openwrt-ramips-mt7620-dlink_dir-819-a1.manifest \
    "$OUT_DIR"/
 ( cd "$OUT_DIR" && sha256sum openwrt-*.bin openwrt-*.manifest > sha256sums )
-# revision stamp the updater/publisher read
+# revision stamps the updater/publisher read
 echo "$OW_REV" > "$OUT_DIR/openwrt-rev.txt"
+echo "$OPENWRT_REF" > "$OUT_DIR/openwrt-ref.txt"   # the ref built (e.g. v24.10.3) - CI's new-release check compares this
 grep -h DISTRIB_REVISION "$OW"/build_dir/target-*/*/root-*/etc/openwrt_release 2>/dev/null \
   | head -1 | cut -d"'" -f2 > "$OUT_DIR/image-rev.txt" || true
 

@@ -1,15 +1,16 @@
 name: build-dir819
 
-# Rebuilds the DIR-819 A1 image as OpenWrt advances and publishes a GitHub
-# Release ONLY if build/build.sh's verification gates pass. The on-device
-# auto-updater consumes these releases. Runs on ARM64 hosted runners.
+# Rebuilds the DIR-819 A1 image and publishes a GitHub Release ONLY if
+# build/build.sh's verification gates pass. Consumed by the on-device updater.
+#
+# The daily schedule is a CHEAP CHECK, not a build: it compares OpenWrt's latest
+# stable release tag to what we last published and only runs the ~50-min build
+# when a NEW release exists. So the build is effectively triggered by new OpenWrt
+# releases (<=1 day latency), with no wasted builds. Push/manual always build.
 
 on:
   schedule:
-    # Monthly (1st, 04:00 UTC). Builds the latest STABLE OpenWrt release; if no
-    # new release since last time, image-rev is unchanged and the device no-ops,
-    # so at most one wasted ~40-60 min build/month. Run manually anytime below.
-    - cron: '0 4 1 * *'          # monthly -> latest OpenWrt release
+    - cron: '0 4 * * *'          # daily cheap check; builds only on a new release
   workflow_dispatch:
     inputs:
       openwrt_ref:
@@ -18,6 +19,9 @@ on:
       channel:
         description: 'channel: release | snapshot'
         default: 'release'
+      force:
+        description: 'build even if the release is unchanged'
+        default: 'false'
   push:                          # rebuild when the port itself changes
     paths: ['build/**','files/**','dts/**','tools/**','.github/workflows/build.yml']
 
@@ -29,7 +33,57 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # ---- cheap gate: is there anything new to build? -------------------------
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      should_build: ${{ steps.decide.outputs.should_build }}
+      ref: ${{ steps.decide.outputs.ref }}
+      channel: ${{ steps.decide.outputs.channel }}
+    steps:
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          IN_REF: ${{ github.event.inputs.openwrt_ref }}
+          IN_CH: ${{ github.event.inputs.channel }}
+          IN_FORCE: ${{ github.event.inputs.force }}
+        run: |
+          CH="${IN_CH:-release}"
+          REF="$IN_REF"
+          if [ -z "$REF" ]; then
+            if [ "$CH" = release ]; then
+              REF=$(git ls-remote --tags --refs https://github.com/openwrt/openwrt 'v*' \
+                    | awk -F/ '{print $NF}' \
+                    | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+            else
+              REF=main
+            fi
+          fi
+          [ -n "$REF" ] || { echo "could not resolve OpenWrt ref"; exit 1; }
+
+          SHOULD=true
+          if [ "$EVENT" = schedule ]; then
+            # build only if the latest release differs from what we last published
+            PUB=""
+            if gh release download "latest-$CH" -R "$REPO" -p openwrt-ref.txt -D /tmp/pub 2>/dev/null; then
+              PUB=$(tr -d '[:space:]' < /tmp/pub/openwrt-ref.txt)
+            fi
+            if [ "$PUB" = "$REF" ]; then SHOULD=false; fi
+            echo "scheduled check: latest=$REF published=${PUB:-<none>} -> build=$SHOULD"
+          fi
+          [ "$IN_FORCE" = true ] && SHOULD=true
+
+          echo "should_build=$SHOULD" >> "$GITHUB_OUTPUT"
+          echo "ref=$REF"             >> "$GITHUB_OUTPUT"
+          echo "channel=$CH"          >> "$GITHUB_OUTPUT"
+          echo "decided: event=$EVENT channel=$CH ref=$REF build=$SHOULD"
+
+  # ---- the expensive part: only when the gate says so ----------------------
   build:
+    needs: check
+    if: needs.check.outputs.should_build == 'true'
     runs-on: ubuntu-26.04-arm    # ARM64 hosted runner (Ubuntu 26.04)
     steps:
       - uses: actions/checkout@v6
@@ -48,30 +102,10 @@ jobs:
             git gettext libncurses-dev libssl-dev python3 python3-setuptools \
             rsync unzip zlib1g-dev file wget swig time libelf-dev
 
-      - name: Resolve build parameters
-        id: p
-        run: |
-          CH="${{ github.event.inputs.channel }}"; CH="${CH:-release}"
-          REF="${{ github.event.inputs.openwrt_ref }}"
-          if [ -z "$REF" ]; then
-            if [ "$CH" = release ]; then
-              # newest FINAL stable OpenWrt tag (exclude -rc pre-releases)
-              REF=$(git ls-remote --tags --refs https://github.com/openwrt/openwrt 'v*' \
-                    | awk -F/ '{print $NF}' \
-                    | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
-            else
-              REF=main
-            fi
-          fi
-          [ -n "$REF" ] || { echo "could not resolve OpenWrt ref"; exit 1; }
-          echo "Resolved channel=$CH ref=$REF"
-          echo "ref=$REF"     >> "$GITHUB_OUTPUT"
-          echo "channel=$CH"  >> "$GITHUB_OUTPUT"
-
       - name: Build + verify (fails closed)
         env:
-          OPENWRT_REF: ${{ steps.p.outputs.ref }}
-          OPENWRT_DIR: /mnt/openwrt-build     # /mnt has the most free space
+          OPENWRT_REF: ${{ needs.check.outputs.ref }}
+          OPENWRT_DIR: /mnt/openwrt-build
           OUT_DIR: ${{ github.workspace }}/artifacts
           JOBS: '4'
         run: |
@@ -82,15 +116,13 @@ jobs:
       - name: Publish release (immutable per-version + moving latest-<channel>)
         env:
           GH_TOKEN: ${{ github.token }}
-          CH: ${{ steps.p.outputs.channel }}
+          CH: ${{ needs.check.outputs.channel }}
         run: |
           REV="$(cat artifacts/image-rev.txt)"; [ -n "$REV" ] || REV="$(cat artifacts/openwrt-rev.txt)"
           echo "$CH" > artifacts/channel.txt
-          notes="DIR-819 A1 automated build. OpenWrt $(cat artifacts/openwrt-rev.txt), image $REV, channel $CH. Verified by build/build.sh gates."
-          # immutable, versioned release (rollback target); skip if it already exists
+          notes="DIR-819 A1 automated build. OpenWrt $(cat artifacts/openwrt-ref.txt) ($(cat artifacts/openwrt-rev.txt)), image $REV, channel $CH. Verified by build/build.sh gates."
           if ! gh release view "$CH-$REV" >/dev/null 2>&1; then
             gh release create "$CH-$REV" artifacts/* --title "DIR-819 A1 $REV ($CH)" --notes "$notes" --prerelease
           fi
-          # moving pointer the device polls; recreate so assets are always current
           gh release delete "latest-$CH" --yes --cleanup-tag 2>/dev/null || true
           gh release create "latest-$CH" artifacts/* --title "DIR-819 A1 latest ($CH)" --notes "$notes" --prerelease

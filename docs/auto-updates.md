@@ -16,12 +16,15 @@ On success it publishes a GitHub **Release**:
 - immutable `‹channel›-‹rev›` (e.g. `snapshot-r0-abc1234`) — the rollback target,
 - moving `latest-‹channel›` — what the device polls.
 
-By default it tracks the **latest stable OpenWrt release** (the newest final
-`vX.Y.Z` tag, resolved automatically each run) — not daily snapshots. Triggers:
-**monthly** schedule, on **push** to `build/ files/ dts/ tools/`, and manual
-**Run workflow** (blank ref = latest release; or pass `main`/a tag, and channel
-`release|snapshot`). If a month brings no new release, image-rev is unchanged and
-the device no-ops. Builds are free on public repos.
+By default it tracks the **latest stable OpenWrt release** (newest final `vX.Y.Z`
+tag). It effectively **builds when OpenWrt cuts a new release**: a cheap `check`
+job runs daily (~15 s) and only starts the ~50-min `build` job when the latest
+tag differs from what was last published — so there are no wasted builds.
+(GitHub has no cross-repo "release published" event, so this poll-and-gate is the
+self-contained equivalent; latency ≤ 1 day.) Also triggers on **push** to
+`build/ files/ dts/ tools/` and manual **Run workflow** (blank ref = latest
+release; or pass `main`/a tag; `force` rebuilds even if unchanged). Free on
+public repos.
 
 > If GitHub hasn't yet GA'd the `ubuntu-26.04-arm` image, switch `runs-on` to
 > `ubuntu-24.04-arm` (one line).
