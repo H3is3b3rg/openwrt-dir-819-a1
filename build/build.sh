@@ -198,8 +198,12 @@ cp "$B"/openwrt-ramips-mt7620-dlink_dir-819-a1-squashfs-sysupgrade.bin \
 # revision stamps the updater/publisher read
 echo "$OW_REV" > "$OUT_DIR/openwrt-rev.txt"
 echo "$OPENWRT_REF" > "$OUT_DIR/openwrt-ref.txt"   # the ref built (e.g. v24.10.3) - CI's new-release check compares this
-grep -h DISTRIB_REVISION "$OW"/build_dir/target-*/*/root-*/etc/openwrt_release 2>/dev/null \
-  | head -1 | cut -d"'" -f2 > "$OUT_DIR/image-rev.txt" || true
+# image-rev = DISTRIB_REVISION, straight from getver.sh (authoritative; the
+# device compares this). MUST be non-empty or the release-asset upload 400s.
+IMG_REV="$(./scripts/getver.sh 2>/dev/null | tr -d '[:space:]')"
+[ -n "$IMG_REV" ] || IMG_REV="$OW_REV"
+echo "$IMG_REV" > "$OUT_DIR/image-rev.txt"
+echo "image-rev=$IMG_REV"
 
 log "DONE  (OpenWrt $OW_REV)"
 cat "$OUT_DIR/sha256sums"

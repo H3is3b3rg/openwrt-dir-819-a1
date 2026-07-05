@@ -121,6 +121,8 @@ jobs:
           REV="$(cat artifacts/image-rev.txt)"; [ -n "$REV" ] || REV="$(cat artifacts/openwrt-rev.txt)"
           echo "$CH" > artifacts/channel.txt
           notes="DIR-819 A1 automated build. OpenWrt $(cat artifacts/openwrt-ref.txt) ($(cat artifacts/openwrt-rev.txt)), image $REV, channel $CH. Verified by build/build.sh gates."
+          # GitHub's asset upload 400s on zero-byte files - drop any before upload.
+          find artifacts -type f -empty -print -delete
           if ! gh release view "$CH-$REV" >/dev/null 2>&1; then
             gh release create "$CH-$REV" artifacts/* --title "DIR-819 A1 $REV ($CH)" --notes "$notes" --prerelease
           fi
