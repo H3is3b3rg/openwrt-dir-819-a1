@@ -1,7 +1,7 @@
 #!/bin/sh
 # DIR-819 A1 OpenWrt port by Sadiq Ahmed Mohiuddin Quadri
 #   sadiqahmedmohiuddinquadri@gmail.com | github.com/sadiqquadri
-#   linkedin.com/in/sadiqquadri
+#   linkedin.com/in/sadiqquadri | Telegram @SadiqQuadri
 #
 # Factory-reset defaults so the router comes up configured out of the box.
 # The WiFi credentials are NOT stored here: they are derived from the device at
@@ -106,7 +106,7 @@ grep -q "Sadiq" /etc/openwrt_release 2>/dev/null || \
 # --- Credit shown in LuCI (System description + notes) ---
 uci -q batch <<-UCI
 	set system.@system[0].description='DIR-819 A1 OpenWrt port by Sadiq Ahmed Mohiuddin Quadri (github.com/sadiqquadri)'
-	set system.@system[0].notes='Port, reverse-engineering & firmware: Sadiq Ahmed Mohiuddin Quadri <sadiqahmedmohiuddinquadri@gmail.com> | GitHub github.com/sadiqquadri | LinkedIn linkedin.com/in/sadiqquadri | src: github.com/sadiqquadri/openwrt-dir-819-a1'
+	set system.@system[0].notes='Port, reverse-engineering & firmware: Sadiq Ahmed Mohiuddin Quadri <sadiqahmedmohiuddinquadri@gmail.com> | GitHub github.com/sadiqquadri | LinkedIn linkedin.com/in/sadiqquadri | Telegram @SadiqQuadri | src: github.com/sadiqquadri/openwrt-dir-819-a1'
 	commit system
 UCI
 
