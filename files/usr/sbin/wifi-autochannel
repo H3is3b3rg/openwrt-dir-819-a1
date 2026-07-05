@@ -15,7 +15,7 @@ optimize(){
   scan=$(iwinfo "$iface" scan 2>/dev/null | grep -oE "Channel: [0-9]+" | awk "{print \$2}")
   [ -z "$scan" ] && { log "$radio: scan empty (skip)"; return 1; }
   cur=$(iwinfo "$iface" info 2>/dev/null | grep -oE "Channel: [0-9]+" | head -1 | awk "{print \$2}")
-  if [ "$band" = 2g ]; then cand="1 6 11"; win=4; else cand="36 44 149 157"; win=2; fi
+  if [ "$band" = 2g ]; then cand="1 6 11"; win=4; else cand="36 44"; win=2; fi
   best=""; bestscore=9999
   for ch in $cand; do s=$(score "$scan" "$ch" "$win"); [ "$s" -lt "$bestscore" ] && { bestscore=$s; best=$ch; }; done
   curscore=$(score "$scan" "$cur" "$win")
