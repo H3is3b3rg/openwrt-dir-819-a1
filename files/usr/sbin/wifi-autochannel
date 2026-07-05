@@ -1,16 +1,14 @@
 #!/bin/sh
-# Periodically move each radio to the least-congested channel.
-# Only switches when a candidate is >=2 APs cleaner than the current channel,
-# to avoid needless client disruption. 2.4G: 1/6/11 (overlap-weighted).
-# 5G: non-DFS VHT40 primaries only (no radar CAC dropouts).
+# Move each radio to the least-congested channel.
+#   wifi-autochannel boot   -> pick the best channel now (threshold 1; run at
+#                              startup when no clients are connected)
+#   wifi-autochannel        -> periodic; only switch if >=2 APs cleaner (cron)
+# 2.4G candidates 1/6/11 (overlap-weighted); 5G non-DFS VHT40 primaries only.
+THRESH=2; [ "$1" = boot ] && THRESH=1
 LOG=/tmp/autochannel.log
-log(){ echo "$(date +%Y-%m-%d_%H:%M:%S) $*" >> "$LOG"; tail -n 100 "$LOG" > "$LOG.t" 2>/dev/null && mv "$LOG.t" "$LOG"; }
-
-score(){ # $1=scanchans $2=chan $3=window
-  echo "$1" | awk -v c="$2" -v w="$3" 'function abs(x){return x<0?-x:x} abs($1-c)<=w{n++} END{print n+0}'
-}
-
-optimize(){ # $1=radio $2=iface $3=band
+log(){ echo "$(date +%Y-%m-%d_%H:%M:%S) ${1}" >> "$LOG"; tail -n 100 "$LOG" >"$LOG.t" 2>/dev/null && mv "$LOG.t" "$LOG"; }
+score(){ echo "$1" | awk -v c="$2" -v w="$3" 'function abs(x){return x<0?-x:x} abs($1-c)<=w{n++} END{print n+0}'; }
+optimize(){
   radio="$1"; iface="$2"; band="$3"
   scan=$(iwinfo "$iface" scan 2>/dev/null | grep -oE "Channel: [0-9]+" | awk "{print \$2}")
   [ -z "$scan" ] && { log "$radio: scan empty (skip)"; return 1; }
@@ -19,15 +17,13 @@ optimize(){ # $1=radio $2=iface $3=band
   best=""; bestscore=9999
   for ch in $cand; do s=$(score "$scan" "$ch" "$win"); [ "$s" -lt "$bestscore" ] && { bestscore=$s; best=$ch; }; done
   curscore=$(score "$scan" "$cur" "$win")
-  if [ -n "$best" ] && [ "$best" != "$cur" ] && [ $((curscore - bestscore)) -ge 2 ]; then
-    log "$radio: switch ch $cur(score $curscore) -> $best(score $bestscore)"
+  if [ -n "$best" ] && [ "$best" != "$cur" ] && [ $((curscore - bestscore)) -ge "$THRESH" ]; then
+    log "$radio: switch ch $cur($curscore) -> $best($bestscore) [thr $THRESH]"
     uci set wireless.$radio.channel="$best"; return 0
   fi
-  log "$radio: keep ch $cur(score $curscore); best $best(score $bestscore)"
-  return 1
+  log "$radio: keep ch $cur($curscore); best $best($bestscore) [thr $THRESH]"; return 1
 }
-
 changed=0
 optimize radio1 phy1-ap0 2g && changed=1
 optimize radio0 phy0-ap0 5g && changed=1
-if [ "$changed" = 1 ]; then uci commit wireless; log "reloading wifi"; wifi reload; fi
+[ "$changed" = 1 ] && { uci commit wireless; log "reload wifi"; wifi reload; }
