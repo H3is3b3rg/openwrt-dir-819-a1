@@ -1,0 +1,8 @@
+# DIR-819 A1 has no board.d network profile upstream, so the MT7620 switch
+# never gets configured and no LAN traffic flows. Add it to the D-Link mt7620
+# switch group (verified live: LAN=ports 1-4, WAN=port 0, CPU=port 6).
+--- a/target/linux/ramips/mt7620/base-files/etc/board.d/02_network
++++ b/target/linux/ramips/mt7620/base-files/etc/board.d/02_network
+@@ dlink,dir-806a-b1 group @@
++	dlink,dir-819-a1|\
+ 	dlink,dir-806a-b1|\

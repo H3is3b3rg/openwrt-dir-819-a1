@@ -1,7 +1,8 @@
 # OpenWrt flash attempt via TBS recovery — result (2026-07-05)
 
-**Outcome: the recovery/flash path works; OpenWrt (main) does NOT boot. Stock
-was restored via recovery. Device fine.**
+**Outcome (updated): OpenWrt main now BOOTS and runs fully — WiFi, LuCI, LAN
+192.168.0.1, WAN DHCP. See docs/hardware-facts.md for the four fixes that
+cracked it. The "does not boot" notes below are the historical first attempt.**
 
 ## What was done
 

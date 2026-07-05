@@ -28,4 +28,16 @@ done
 
 uci -q commit network
 uci -q commit wireless
+# --- LuCI: allow the "Admin" username (full access) ---
+if ! uci -q show rpcd | grep -q "username='Admin'"; then
+	idx=$(uci add rpcd login)
+	uci -q batch <<-UCI
+		set rpcd.$idx.username=Admin
+		set rpcd.$idx.password=\$p\$Admin
+		set rpcd.$idx.read=*
+		set rpcd.$idx.write=*
+		commit rpcd
+	UCI
+fi
+
 exit 0

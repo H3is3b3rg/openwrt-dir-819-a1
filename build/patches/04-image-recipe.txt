@@ -1,0 +1,17 @@
+# target/linux/ramips/image/mt7620.mk — device recipe (raw-LZMA kernel; the
+# factory image is packed externally by tools/tbs-dlink-pack.py because the
+# stock tbs_dlink host tool hangs).
+define Device/dlink_dir-819-a1
+  SOC := mt7620a
+  IMAGE_SIZE := 7680k
+  DEVICE_VENDOR := D-Link
+  DEVICE_MODEL := DIR-819
+  DEVICE_VARIANT := A1
+  DEVICE_PACKAGES := kmod-mt76x0e kmod-mt7603 luci wpad-basic-mbedtls
+  KERNEL := $(KERNEL_DTB)
+  IMAGE/sysupgrade.bin := append-kernel | append-rootfs | pad-rootfs | append-metadata | check-size
+endef
+# Partitions (DTS): u-boot 0x0/0x30000 (holds RF EEPROM @0x10220,0x10012),
+# kernel 0x30000/0x300000, rootfs 0x330000/0x4b0000.
+# Factory pack: tbs-dlink-pack.py --ksize 0x300000 --rsize 0x4b0000 (recovery
+# strips the 144-byte header, writes raw LZMA kernel to 0x30000).

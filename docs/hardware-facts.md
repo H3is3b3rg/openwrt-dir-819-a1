@@ -90,3 +90,29 @@ These are reproduced on every OpenWrt factory reset by
 (boot / kernel@0x30000 / rootfs / factory), ethernet MAC hardcoded, WiFi
 nvmem pointed at the extracted EEPROM offsets. Use this instead of the
 original `dts/mt7620a_dlink_dir-819-a1.dts`.
+
+## RESULT: fully working OpenWrt (2026-07-05)
+
+OpenWrt main (r0-9716066, kernel 6.18.37) boots and runs. The four fixes,
+all derived from device data, none guessed:
+
+1. **Partition map** — kernel@0x30000, rootfs separate (corrected DTS).
+2. **Kernel load address 0x80010000** — `arch/mips/ralink/Platform`.
+3. **LZMA lc3/lp0/pb2 (props 0x5d)** — `Build/lzma`; the bootloader's
+   decompressor can't decode OpenWrt's default 0x6d.
+4. **Switch/port config** — board.d entry (LAN ports 1-4, WAN port 0);
+   without it the MT7620 switch passes no traffic.
+
+Verified live over SSH:
+- LAN 192.168.0.1, WAN dhcp/dhcpv6.
+- WiFi both bands up: `dlink-XXXX` (2.4G, phy1) + `dlink-XXXX-5GHz` (5G, phy0),
+  WPA2 key `REDACTED-WIFI-KEY`, calibrated from the real EEPROMs (no EEPROM errors).
+- LuCI reachable; login **Admin / blank** (rpcd login entry added).
+- LEDs: Internet=netdev(wan), 2.4G=phy1tpt, WPS (Power+5G are hardware).
+- On factory reset, `files/etc/uci-defaults/99-dir819-label-defaults`
+  reproduces all of the above.
+
+Working factory image:
+`build-main/targets/ramips/mt7620/openwrt-dir-819-a1-factory-WORKING.bin`
+(flash via TBS recovery). Build env: container `dir819build` / volume
+`dir819_build`.

@@ -103,36 +103,36 @@
 				label = "u-boot";
 				reg = <0x0 0x30000>;
 				read-only;
-			};
-
-			partition@30000 {
-				label = "kernel";
-				reg = <0x30000 0x3b0000>;
-			};
-
-			partition@3e0000 {
-				label = "rootfs";
-				reg = <0x3e0000 0x400000>;
-			};
-
-			partition@7e0000 {
-				label = "factory";
-				reg = <0x7e0000 0x20000>;
-				read-only;
 
 				nvmem-layout {
 					compatible = "fixed-layout";
 					#address-cells = <1>;
 					#size-cells = <1>;
 
-					eeprom_factory_0: eeprom@0 {
-						reg = <0x0 0x200>;
+					eeprom_factory_0: eeprom@10220 {
+						reg = <0x10220 0x200>;
 					};
 
-					eeprom_factory_8000: eeprom@8000 {
-						reg = <0x8000 0x200>;
+					eeprom_factory_8000: eeprom@10012 {
+						reg = <0x10012 0x200>;
+					};
+
+					macaddr_label: macaddr@10526 {
+						compatible = "mac-base";
+						reg = <0x10526 0x6>;
+						#nvmem-cell-cells = <1>;
 					};
 				};
+			};
+
+			partition@30000 {
+				label = "kernel";
+				reg = <0x30000 0x300000>;
+			};
+
+			partition@3e0000 {
+				label = "rootfs";
+				reg = <0x330000 0x4b0000>;
 			};
 		};
 	};
@@ -140,7 +140,7 @@
 
 &state_default {
 	gpio {
-		groups = "i2c", "uartf", "wled", "ephy", "spi refclk", "wdt";
+		groups = "i2c", "uartf", "ephy";
 		function = "gpio";
 	};
 };
@@ -148,12 +148,8 @@
 &ethernet {
 	/* Hardcoded from the unit (EEPROM/MAC location not yet confirmed). */
 	local-mac-address = [ec ad e0 38 c7 7c];
-	mediatek,portmap = "llllw";
 };
 
-&gsw {
-	mediatek,port4 = "ephy";
-};
 
 /* 2.4 GHz — MT7620A built-in. EEPROM location unconfirmed; may not calibrate. */
 &wmac {
