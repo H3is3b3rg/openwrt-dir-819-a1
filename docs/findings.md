@@ -97,12 +97,18 @@ wiped `factory` partition if needed.
 
 ## 8. Flashing / recovery consequences
 
-- Stock web UI only accepts SHRS-encrypted images → **OpenWrt must be flashed via
-  U-Boot TFTP over Ethernet** (bootloader has no Wi-Fi; Wi-Fi flashing impossible
-  and unsafe).
+- Stock web UI only accepts SHRS-encrypted images → OpenWrt must be flashed
+  via the bootloader over Ethernet (bootloader has no Wi-Fi; Wi-Fi flashing
+  impossible and unsafe).
 - `u-boot` + `factory` stay read-only → a bad firmware flash = non-booting kernel,
-  not a brick; recover via U-Boot's hardcoded TFTP.
-- **Validate TFTP recovery over Ethernet before overwriting stock.**
+  not a brick; recover via the bootloader's recovery mode.
+- **Recovery mode verified on hardware (2026-07-05):** hold Reset through
+  power-on ~15 s → HTTP "Update Firmware" upload page at hardcoded
+  `192.168.1.1` (ARP + HTTP only, no ping reply, no TFTP). LEDs: power +
+  2.4 GHz + WPS. Details: `docs/recovery-dryrun.md`,
+  `evidence/bootloader-recovery-page.html`. Accepted image format still
+  unverified — upload a known-good stock image end-to-end before flashing
+  OpenWrt.
 
 ## 9. Open items (verify on hardware; safe defaults assumed in the DTS)
 

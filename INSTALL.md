@@ -78,24 +78,31 @@ goes through **U-Boot over Ethernet (TFTP)**. Do **not** try to flash over Wi-Fi
    **`192.168.1.1`** (`ssh root@192.168.1.1`, no password on first boot).
 7. **Verify, then commit to flash** — see [After boot](#after-boot).
 
-## Method B — TFTP recovery without serial
+## Method B — HTTP recovery without serial (verified 2026-07-05)
 
-Only if you have no serial adapter. Less certain, because the exact trigger and
-filename are set by the TBS bootloader and are **not confirmed here**:
+The TBS bootloader's recovery mode was **confirmed on real hardware** — see
+[docs/recovery-dryrun.md](docs/recovery-dryrun.md) and
+`evidence/bootloader-recovery-page.html`. It is a **web upload page, not
+TFTP** (the bootloader runs no TFTP server and fetches nothing):
 
-1. Set your computer to a static IP (commonly the recovery expects the PC at
-   `192.168.0.x` **or** `192.168.1.x` — confirm for your unit).
-2. Put the **initramfs** image in your TFTP root. The bootloader fetches a
-   **fixed filename** — this is device-specific and unverified; likely candidates
-   are a name embedded in U-Boot (check with serial, or community notes for the
-   TBS/DIR-819 bootloader).
-3. Power on while **holding the Reset button** for ~10 s to enter recovery; the
-   bootloader TFTP-fetches the file and boots/writes it.
-4. If the LEDs/behaviour don't indicate a fetch, recovery isn't triggering the
-   way you assumed — **stop and get the serial adapter** rather than guessing.
+1. Power off → press and **hold Reset** → power on while holding → keep
+   holding **~15 s** → release. The router stays in recovery indefinitely
+   (LEDs: power + 2.4 GHz + WPS steady, 5 GHz off; nothing is emitted on the
+   wire).
+2. Set your computer to a static IP on **`192.168.1.x`** (e.g.
+   `192.168.1.10/24`). The bootloader is hardcoded at **`192.168.1.1`**,
+   regardless of the stock LAN setting.
+3. It answers **ARP and HTTP only — it does not reply to ping**. Verify with
+   `curl -i http://192.168.1.1/` (an "Update Firmware" page), not ping.
+4. Upload the image via the form ("Update Software", multipart POST, field
+   `filename`); the page states the process takes ~3 minutes and reboots.
+5. To leave recovery without flashing anything: just power-cycle.
 
-> This is exactly the case the earlier porters got stuck on without serial.
-> Method A is the reliable path.
+> ⚠️ **Unverified:** which image formats the form accepts (SHRS-encrypted
+> stock, decrypted TBS-header image, OpenWrt factory/sysupgrade) and whether
+> it validates before writing. Before ever flashing OpenWrt, do the
+> end-to-end test: enter recovery and upload a **known-good stock image**;
+> only proceed once that demonstrably works.
 
 ---
 
@@ -130,15 +137,17 @@ sha256sum -c releases/25.12.5/targets/ramips/mt7620/sha256sums
 
 ## Reverting to stock
 
-The bootloader survives, so recovery is the same TFTP path in reverse:
+The bootloader survives, so revert via the same HTTP recovery:
 
-1. Boot into U-Boot (serial) or the TFTP recovery.
-2. TFTP the **decrypted** stock firmware image (regenerate it with
-   `tools/decrypt-shrs.sh` from your `DIR-819 A1.bin`) and write it to the
-   firmware partition — or, if the bootloader's recovery expects the D-Link
-   header, use the original encrypted `DIR-819 A1.bin`.
-3. Because the exact recovery format is unconfirmed, **do a recovery dry-run
-   before you ever flash OpenWrt** so you know reverting works.
+1. Enter recovery (hold Reset through power-on ~15 s) and browse to
+   `http://192.168.1.1/` (Method B above).
+2. Upload the stock firmware via the form — try the **decrypted** TBS-header
+   image first (regenerate with `tools/decrypt-shrs.sh` from your
+   `DIR-819 A1.bin`); if rejected, try the original encrypted
+   `DIR-819 A1.bin`.
+3. Because the exact accepted format is unconfirmed, **do this recovery
+   upload dry-run with the stock image before you ever flash OpenWrt** so
+   you know reverting works.
 
 ## Quick reference
 
@@ -148,4 +157,4 @@ The bootloader survives, so recovery is the same TFTP path in reverse:
 | Default OpenWrt IP | `192.168.1.1` (LAN) |
 | First login | `root`, no password (set one immediately) |
 | Flash from OpenWrt | `sysupgrade -n <…-sysupgrade.bin>` |
-| Recover a bad flash | re-run U-Boot TFTP with the initramfs image |
+| Recover a bad flash | hold Reset through power-on ~15 s → `http://192.168.1.1/` upload page (no ping reply; ARP/HTTP only) |
