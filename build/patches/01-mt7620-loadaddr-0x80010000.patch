@@ -1,0 +1,7 @@
+# Kernel link/load address for the DIR-819 A1 TBS bootloader.
+# Stock kernel _text runs at virt 0x80010000 (from live /proc/iomem: "Kernel
+# code 00010000..."). OpenWrt ramips mt7620 defaults to 0x80000000. Patch:
+--- a/arch/mips/ralink/Platform
++++ b/arch/mips/ralink/Platform
+-load-$(CONFIG_SOC_MT7620)	+= 0xffffffff80000000
++load-$(CONFIG_SOC_MT7620)	+= 0xffffffff80010000

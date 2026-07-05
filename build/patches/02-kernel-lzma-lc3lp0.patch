@@ -1,0 +1,9 @@
+# The TBS bootloader's built-in LZMA decompressor expects stock's parameters
+# lc3/lp0/pb2 (properties byte 0x5d). OpenWrt's Build/lzma uses lc1/lp2/pb2
+# (0x6d), which the bootloader cannot decode. Match stock:
+--- a/include/image-commands.mk
++++ b/include/image-commands.mk
+ define Build/lzma
+-	$(call Build/lzma-no-dict,-lc1 -lp2 -pb2 $(1))
++	$(call Build/lzma-no-dict,-lc3 -lp0 -pb2 $(1))
+ endef
