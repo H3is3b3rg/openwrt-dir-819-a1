@@ -6,6 +6,8 @@
 # 2.4G candidates 1/6/11 (overlap-weighted); 5G non-DFS VHT40 primaries only.
 THRESH=2; [ "$1" = boot ] && THRESH=1
 LOG=/tmp/autochannel.log
+# toggle: disable with  uci set autochannel.settings.enabled=0; uci commit
+[ "$(uci -q get autochannel.settings.enabled)" = 0 ] && exit 0
 log(){ echo "$(date +%Y-%m-%d_%H:%M:%S) ${1}" >> "$LOG"; tail -n 100 "$LOG" >"$LOG.t" 2>/dev/null && mv "$LOG.t" "$LOG"; }
 score(){ echo "$1" | awk -v c="$2" -v w="$3" 'function abs(x){return x<0?-x:x} abs($1-c)<=w{n++} END{print n+0}'; }
 optimize(){

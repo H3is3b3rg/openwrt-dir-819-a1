@@ -1,0 +1,6 @@
+# DIR-819 A1 port by Sadiq Ahmed Mohiuddin Quadri (github.com/sadiqquadri)
+# Toggle for the periodic/at-boot WiFi auto channel-selection (wifi-autochannel).
+#   enable:  uci set autochannel.settings.enabled=1; uci commit autochannel
+#   disable: uci set autochannel.settings.enabled=0; uci commit autochannel
+config autochannel 'settings'
+	option enabled '1'
