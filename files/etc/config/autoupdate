@@ -7,7 +7,7 @@ config autoupdate 'settings'
 	option enabled '0'
 	# 'release' tracks stable OpenWrt tags (tested, safer for auto-flash);
 	# 'snapshot' tracks OpenWrt main (fresh, less tested, higher risk).
-	option channel 'release'
+	option channel 'snapshot'
 	option repo 'sadiqquadri/openwrt-dir-819-a1'
 	# updates PRESERVE config (sysupgrade keeps /etc). Set 0 for a clean reset.
 	option keep_config '1'

@@ -16,15 +16,15 @@ On success it publishes a GitHub **Release**:
 - immutable `‹channel›-‹rev›` (e.g. `snapshot-r0-abc1234`) — the rollback target,
 - moving `latest-‹channel›` — what the device polls.
 
-By default it tracks the **latest stable OpenWrt release** (newest final `vX.Y.Z`
-tag). It effectively **builds when OpenWrt cuts a new release**: a cheap `check`
-job runs daily (~15 s) and only starts the ~50-min `build` job when the latest
-tag differs from what was last published — so there are no wasted builds.
-(GitHub has no cross-repo "release published" event, so this poll-and-gate is the
-self-contained equivalent; latency ≤ 1 day.) Also triggers on **push** to
-`build/ files/ dts/ tools/` and manual **Run workflow** (blank ref = latest
-release; or pass `main`/a tag; `force` rebuilds even if unchanged). Free on
-public repos.
+By default it tracks **OpenWrt main (snapshots)**. A cheap `check` job runs
+**weekly** (~15 s) and only starts the ~50-min `build` job when **main's HEAD has
+advanced** past the last published snapshot — so no wasted builds if main hasn't
+moved. (`channel=release`, via manual dispatch, instead tracks the newest final
+`vX.Y.Z` tag and gates on a new release.) Also triggers on **push** to
+`build/ files/ dts/ tools/` and manual **Run workflow** (blank ref = main for
+snapshot / latest tag for release; or pass `main`/a tag; `force` rebuilds even if
+unchanged). Free on public repos. These images are for **manual flashing** —
+on-device auto-update is off by default.
 
 > If GitHub hasn't yet GA'd the `ubuntu-26.04-arm` image, switch `runs-on` to
 > `ubuntu-24.04-arm` (one line).
@@ -55,9 +55,12 @@ room to stash a backup image), and a bootloader with no failsafe we control.
   the **TBS recovery web page over Ethernet** (see `docs/recovery-dryrun.md` /
   `INSTALL.md`). The pre-flash gate + verified CI builds make this unlikely.
 
-The device defaults to `channel=release` (stable tags). For the bleeding edge set
-`channel=snapshot` to track OpenWrt main instead — fresher, but higher auto-flash
-risk. Disable anytime: `uci set autoupdate.settings.enabled=0; uci commit`.
+On-device auto-update is **off by default** (`enabled=0`) — on this single-slot
+device a bad auto-flash that breaks networking can't self-roll-back (rollback
+needs the network it just lost), so updates are manual. If you opt back in
+(`uci set autoupdate.settings.enabled=1; uci commit`), it defaults to
+`channel=snapshot` (matches what CI publishes); set `channel=release` for stable
+tags.
 
 ## Bootstrap
 
