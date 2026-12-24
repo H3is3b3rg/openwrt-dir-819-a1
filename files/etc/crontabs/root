@@ -1,6 +1,3 @@
 # DIR-819 A1 port by Sadiq Ahmed Mohiuddin Quadri (github.com/sadiqquadri)
-# Periodically move WiFi to the least-congested channel (conservative threshold).
-15 */6 * * * /usr/sbin/wifi-autochannel
-# Check for a newer published firmware once a day (03:30). Verifies + flashes
-# only if the auto-update toggle is on; see /etc/config/autoupdate.
-30 3 * * * /usr/sbin/dir819-autoupdate
+# Periodic channel change removed (it dropped every client); still runs at boot.
+# On-device auto-updater removed; update manually.

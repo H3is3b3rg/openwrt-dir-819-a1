@@ -106,7 +106,12 @@ p=__import__('sys').argv[1]; s=open(p).read()
 if "dlink,dir-819-a1" not in s:
     s=s.replace("\tdlink,dir-806a-b1|\\\n",
                 "\tdlink,dir-819-a1|\\\n\tdlink,dir-806a-b1|\\\n",1)
-    open(p,'w').write(s)
+if "eth0/address)\" 3)" not in s:
+    a="\thiwifi,hc5661|\\\n\thiwifi,hc5761|\\\n"
+    assert s.count(a)==1, "02_network: MAC anchor not found"
+    s=s.replace(a,"\tdlink,dir-819-a1)\n\t\twan_mac=$(macaddr_add \"$(cat /sys/class/net/eth0/address)\" 3)\n\t\t;;\n"+a,1)
+open(p,'w').write(s)
+assert s.count("dlink,dir-819-a1")==2, "02_network: board entries missing"
 PY
 
 # --- 7. sysupgrade support (split kernel/rootfs) ------------------------------
@@ -118,8 +123,13 @@ case='''	dlink,dir-819-a1)
 		# Separate NOR partitions: kernel (mtd "kernel", 0x300000) + rootfs
 		# (mtd "rootfs"). Image = kernel padded to 0x300000 then rootfs. Config
 		# lives in the separate rootfs_data overlay (untouched here).
-		get_image "$1" | dd bs=3145728 count=1 conv=sync 2>/dev/null | mtd write - kernel
-		get_image "$1" | dd bs=3145728 skip=1 2>/dev/null | mtd -r write - rootfs
+		# fullblock is required: a plain dd gets short reads from the pipe and writes a corrupt kernel.
+		get_image "$1" | dd bs=65536 count=48 iflag=fullblock 2>/dev/null | mtd write - kernel || exit 1
+		if [ -n "$UPGRADE_BACKUP" ]; then
+			get_image "$1" | dd bs=65536 skip=48 iflag=fullblock 2>/dev/null | mtd -j "$UPGRADE_BACKUP" write - rootfs || exit 1
+		else
+			get_image "$1" | dd bs=65536 skip=48 iflag=fullblock 2>/dev/null | mtd write - rootfs || exit 1
+		fi
 		;;
 '''
 if "dlink,dir-819-a1)" not in s:
@@ -145,6 +155,9 @@ CONFIG_PACKAGE_wpad-basic-mbedtls=y
 CONFIG_PACKAGE_kmod-mt76x0e=y
 CONFIG_PACKAGE_libustream-mbedtls=y
 CONFIG_PACKAGE_ca-bundle=y
+CONFIG_PACKAGE_sqm-scripts=y
+CONFIG_PACKAGE_luci-app-sqm=y
+CONFIG_PACKAGE_tc-tiny=y
 # CONFIG_PACKAGE_kmod-mt7603 is not set
 EOF
 make defconfig >/dev/null
@@ -184,6 +197,10 @@ chk "kmod-mt76x0e present (5G driver)"       'grep -q kmod-mt76x0e "$MAN"'
 chk "kernel fits 0x300000 partition"        '[ "$(stat -c%s "$KBIN")" -le '"$KPAD"' ]'
 chk "sysupgrade metadata names this board"  'grep -q "dlink,dir-819-a1" /tmp/dir819-meta.json'
 chk "factory header total = 0x7b0000"       'od -An -j20 -N4 -t x1 "$FACT" | tr -d " " | grep -qi "00007b00"'
+SQ="$(ls build_dir/target-mipsel_24kc_musl/linux-ramips_mt7620/root.squashfs* 2>/dev/null | head -1)"
+chk "SQM/CAKE included"                     'grep -q "^kmod-sched-cake" "$MAN" && grep -q "^sqm-scripts" "$MAN"'
+chk "at least 256 KB left for overlay"       '[ -n "$SQ" ] && [ $(( RSIZE - $(stat -c%s "$SQ") )) -ge 262144 ]'
+chk "no hardcoded MAC in the DTS"            '! grep -q "local-mac-address" target/linux/ramips/dts/mt7620a_dlink_dir-819-a1.dts'
 [ "$FAIL" = 0 ] || { echo "VERIFICATION FAILED — not publishing"; exit 1; }
 
 # --- 12. collect artifacts ----------------------------------------------------

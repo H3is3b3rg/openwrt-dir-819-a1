@@ -1,0 +1,34 @@
+#!/bin/sh
+# Safer first-boot defaults. Runs after 99-dir819-label-defaults.
+
+# root password = Wi-Fi key printed on the label (never blank). Change it.
+key=$(uci -q get wireless.@wifi-iface[0].key)
+[ -n "$key" ] && printf '%s\n%s\n' "$key" "$key" | passwd root >/dev/null 2>&1
+
+# Drop the passwordless "Admin" account (system and LuCI).
+sed -i '/^Admin:/d' /etc/passwd /etc/shadow
+s=$(uci -q show rpcd | sed -n "s/^rpcd\.\(.*\)\.username='Admin'$/\1/p" | head -n 1)
+[ -n "$s" ] && uci -q delete "rpcd.$s" && uci commit rpcd
+
+# Avoid 192.168.0.x / 192.168.1.x / 192.168.100.x, common on ISP modems.
+uci set network.lan.ipaddr='192.168.50.1'
+uci commit network
+
+for r in $(uci -q show wireless | sed -n "s/^wireless\.\([^.]*\)=wifi-device$/\1/p"); do
+	uci set wireless.$r.country='BR'
+done
+uci commit wireless
+
+# SQM is prepared on the WAN device but left off: rates depend on your line.
+wan=$(uci -q get network.wan.device)
+if [ -n "$wan" ] && [ -f /etc/config/sqm ]; then
+	while uci -q delete sqm.@queue[0]; do :; done
+	uci set sqm.wan='queue'
+	uci set sqm.wan.enabled='0'
+	uci set sqm.wan.interface="$wan"
+	uci set sqm.wan.qdisc='cake'
+	uci set sqm.wan.script='piece_of_cake.qos'
+	uci set sqm.wan.linklayer='none'
+	uci commit sqm
+fi
+exit 0

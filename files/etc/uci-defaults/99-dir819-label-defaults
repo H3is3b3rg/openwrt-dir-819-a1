@@ -123,6 +123,6 @@ UCI
 # --- Enable cron (auto channel selection + daily auto-update check) ---
 /etc/init.d/cron enable
 # --- Enable post-update boot health-check / rollback ---
-/etc/init.d/dir819-bootcheck enable
+: # update boot-check removed
 
 exit 0

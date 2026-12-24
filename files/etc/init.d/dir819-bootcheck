@@ -1,7 +1,0 @@
-#!/bin/sh /etc/rc.common
-# Runs the post-update health-check/rollback once per boot, in the background so
-# it never blocks boot while it waits out its health grace period.
-START=96
-boot() {
-	/usr/sbin/dir819-bootcheck >/dev/null 2>&1 &
-}

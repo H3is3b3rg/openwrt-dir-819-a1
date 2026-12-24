@@ -132,7 +132,7 @@
 				reg = <0x30000 0x300000>;
 			};
 
-			partition@3e0000 {
+			partition@330000 {
 				label = "rootfs";
 				reg = <0x330000 0x4b0000>;
 			};
@@ -148,15 +148,16 @@
 };
 
 &ethernet {
-	/* Hardcoded from the unit (EEPROM/MAC location not yet confirmed). */
-	local-mac-address = [ec ad e0 38 c7 7c];
+	/* Per-device MAC from the bootloader config block (0x10526). */
+	nvmem-cells = <&macaddr_label 0>;
+	nvmem-cell-names = "mac-address";
 };
 
 
-/* 2.4 GHz — MT7620A built-in. EEPROM location unconfirmed; may not calibrate. */
+/* MACs as in stock firmware: LAN +0, 2.4 GHz +1, 5 GHz +2, WAN +3. */
 &wmac {
-	nvmem-cells = <&eeprom_factory_0>;
-	nvmem-cell-names = "eeprom";
+	nvmem-cells = <&eeprom_factory_0>, <&macaddr_label 1>;
+	nvmem-cell-names = "eeprom", "mac-address";
 };
 
 &pcie {
@@ -168,7 +169,7 @@
 		compatible = "mediatek,mt76";
 		reg = <0x0000 0 0 0 0>;
 		ieee80211-freq-limit = <5000000 6000000>;
-		nvmem-cells = <&eeprom_factory_8000>;
-		nvmem-cell-names = "eeprom";
+		nvmem-cells = <&eeprom_factory_8000>, <&macaddr_label 2>;
+		nvmem-cell-names = "eeprom", "mac-address";
 	};
 };

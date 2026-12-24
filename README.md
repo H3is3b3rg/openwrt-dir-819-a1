@@ -1,3 +1,12 @@
+> ## Community fork - NOT TESTED ON HARDWARE
+> Fixes a kernel-corrupting `sysupgrade`, cloned MAC addresses and passwordless
+> logins, and adds SQM/CAKE. Read [CHANGES.md](CHANGES.md) before anything else;
+> where it disagrees with the text below, CHANGES.md is right.
+>
+> **PT-BR:** versao da comunidade, ainda **nao testada em aparelho real**. Corrige a
+> atualizacao que corrompia o kernel, os enderecos MAC repetidos e o acesso sem
+> senha. Instale so por cabo e com a imagem original de recuperacao em maos.
+
 # OpenWrt port — D-Link DIR-819 rev A1
 
 Work-in-progress port of OpenWrt to the **D-Link DIR-819 A1** (MediaTek MT7620A + MT7610E, 8 MiB flash / 64 MiB RAM).

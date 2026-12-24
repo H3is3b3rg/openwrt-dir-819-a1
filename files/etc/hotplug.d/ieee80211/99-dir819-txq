@@ -1,0 +1,7 @@
+#!/bin/sh
+# 64 MB RAM: the default Wi-Fi queue limits (16 MB + 4 MB) can exhaust memory
+# and reboot the router under load. Same idea as openwrt/openwrt PR #25733.
+[ "$ACTION" = add ] || exit 0
+[ -n "$DEVICENAME" ] || exit 0
+iw phy "$DEVICENAME" set txq memory_limit 1747626 2>/dev/null
+exit 0
