@@ -23,11 +23,14 @@ layout, recovery method) is the work of Sadiq Ahmed Mohiuddin Quadri. License: G
 ## Added
 
 - SQM/CAKE (`sqm-scripts`, `luci-app-sqm`), installed but **disabled**: set your own rates.
-- Build checks: free overlay space, SQM present, no hardcoded MAC.
+- Build checks: enough flash erase blocks for settings, SQM present, no hardcoded MAC.
 
 ## Removed
 
 - On-device auto-updater and its rollback script.
+- Package manager (`apk`) and CA certificates. With SQM included, keeping them left only four
+  64 KB erase blocks; jffs2 needs at least five, so settings would be lost on every reboot.
+  Packages cannot be installed on the device: add them to `build/build.sh` instead.
 - Scheduled builds and automatic releases. Actions are pinned by commit hash.
 
 ## Still to confirm on hardware

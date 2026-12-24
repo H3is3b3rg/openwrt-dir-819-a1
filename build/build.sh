@@ -87,10 +87,10 @@ define Device/dlink_dir-819-a1
   DEVICE_VENDOR := D-Link
   DEVICE_MODEL := DIR-819
   DEVICE_VARIANT := A1
-  # 5G MT7610 driver + LuCI + wifi; ca-bundle/ustream-ssl let the on-device
-  # auto-updater fetch releases over HTTPS. 2.4G uses the SoC rt2800soc MAC.
-  DEVICE_PACKAGES := kmod-mt76x0e luci wpad-basic-mbedtls \
-	libustream-mbedtls ca-bundle
+  # 5G MT7610 driver + LuCI + wifi. 2.4G uses the SoC rt2800soc MAC.
+  # No package manager or CA bundle: the overlay needs that flash space.
+  DEVICE_PACKAGES := kmod-mt76x0e luci-light wpad-basic-mbedtls \
+	-apk-mbedtls -libustream-mbedtls -ca-bundle
   KERNEL := $(KERNEL_DTB)
   IMAGE/sysupgrade.bin := append-kernel | pad-to 3145728 | append-rootfs | \
 	pad-rootfs | append-metadata | check-size
@@ -150,11 +150,12 @@ cat > .config <<EOF
 CONFIG_TARGET_ramips=y
 CONFIG_TARGET_ramips_mt7620=y
 CONFIG_TARGET_ramips_mt7620_DEVICE_dlink_dir-819-a1=y
-CONFIG_PACKAGE_luci=y
+CONFIG_PACKAGE_luci-light=y
 CONFIG_PACKAGE_wpad-basic-mbedtls=y
 CONFIG_PACKAGE_kmod-mt76x0e=y
-CONFIG_PACKAGE_libustream-mbedtls=y
-CONFIG_PACKAGE_ca-bundle=y
+# CONFIG_PACKAGE_apk-mbedtls is not set
+# CONFIG_PACKAGE_libustream-mbedtls is not set
+# CONFIG_PACKAGE_ca-bundle is not set
 CONFIG_PACKAGE_sqm-scripts=y
 CONFIG_PACKAGE_luci-app-sqm=y
 CONFIG_PACKAGE_tc-tiny=y
@@ -199,7 +200,13 @@ chk "sysupgrade metadata names this board"  'grep -q "dlink,dir-819-a1" /tmp/dir
 chk "factory header total = 0x7b0000"       'od -An -j20 -N4 -t x1 "$FACT" | tr -d " " | grep -qi "00007b00"'
 SQ="$(ls build_dir/target-mipsel_24kc_musl/linux-ramips_mt7620/root.squashfs* 2>/dev/null | head -1)"
 chk "SQM/CAKE included"                     'grep -q "^kmod-sched-cake" "$MAN" && grep -q "^sqm-scripts" "$MAN"'
-chk "at least 256 KB left for overlay"       '[ -n "$SQ" ] && [ $(( RSIZE - $(stat -c%s "$SQ") )) -ge 262144 ]'
+# jffs2 refuses to mount with fewer than 5 erase blocks (64 KB each) and keeps
+# about 3 in reserve. Too few and the router forgets its settings on reboot.
+RSTART=0x330000
+SQSIZE="$([ -n "$SQ" ] && stat -c%s "$SQ" || echo 999999999)"
+OVL=$(( (RSTART + RSIZE) / 65536 - (RSTART + SQSIZE + 65535) / 65536 ))
+echo "  overlay erase blocks: $OVL (squashfs $SQSIZE bytes)"
+chk "at least 7 erase blocks for settings"   '[ "$OVL" -ge 7 ]'
 chk "no hardcoded MAC in the DTS"            '! grep -q "local-mac-address" target/linux/ramips/dts/mt7620a_dlink_dir-819-a1.dts'
 [ "$FAIL" = 0 ] || { echo "VERIFICATION FAILED — not publishing"; exit 1; }
 
